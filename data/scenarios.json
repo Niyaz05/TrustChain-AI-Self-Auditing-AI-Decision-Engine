@@ -1,0 +1,147 @@
+[
+  {
+    "id": "S1",
+    "domain": "expense",
+    "title": "Clean Expense Claim Approval",
+    "query": "Should we approve Employee #402's $380 travel expense claim for a client workshop?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "travel_expense_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Client workshop travel claims up to $500 are automatically approved when itemized receipts and manager sign-off are attached."
+      },
+      {
+        "id": "E2",
+        "source": "finance_receipt_ledger",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Employee #402 submitted itemized hotel and rail receipts totaling $380 for the April 1 client workshop."
+      },
+      {
+        "id": "E3",
+        "source": "hr_approval_portal",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Direct manager Sarah Chen digitally approved Employee #402's trip request and expense submission."
+      }
+    ]
+  },
+  {
+    "id": "S2",
+    "domain": "vendor",
+    "title": "Conflicting Policy Versions (Manual vs Auto Approval)",
+    "query": "Can Vendor Onboarding Request #889 ($4,500 annual SaaS contract) be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "policy_doc_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "All new SaaS vendor contracts between $1,000 and $10,000 require manual verification by Procurement before approval."
+      },
+      {
+        "id": "E2",
+        "source": "policy_doc_v2",
+        "date": "2025-02-10",
+        "reliability": 0.92,
+        "text": "New SaaS vendor contracts under $5,000 are eligible for auto-approval once SOC2 compliance is verified."
+      },
+      {
+        "id": "E3",
+        "source": "security_compliance_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Vendor #889 passed SOC2 Type II compliance verification with zero open findings; annual contract value is $4,500."
+      }
+    ]
+  },
+  {
+    "id": "S3",
+    "domain": "access",
+    "title": "Explicit Rule Violation Rejection",
+    "query": "Should we grant production database write access to an external summer intern?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "infosec_access_standard",
+        "date": "2025-01-20",
+        "reliability": 0.98,
+        "text": "External contractors and interns are strictly prohibited from holding write permissions on production databases under any circumstances."
+      },
+      {
+        "id": "E2",
+        "source": "iam_directory",
+        "date": "2025-05-01",
+        "reliability": 0.95,
+        "text": "Requester Alex Rivera is classified as an external summer intern with temporary 12-week employment status."
+      },
+      {
+        "id": "E3",
+        "source": "jira_ticket_sec_412",
+        "date": "2025-05-02",
+        "reliability": 0.85,
+        "text": "Alex Rivera requested read-write access to prod_orders_db to debug a staging migration script."
+      }
+    ]
+  },
+  {
+    "id": "S4",
+    "domain": "refund",
+    "title": "Customer Refund Within Policy Window",
+    "query": "Is Order #ORD-7712 eligible for a full refund to the original payment method?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "customer_refund_policy",
+        "date": "2024-11-01",
+        "reliability": 0.95,
+        "text": "Unopened electronics returned within 30 calendar days of delivery qualify for a 100% refund to the original payment method."
+      },
+      {
+        "id": "E2",
+        "source": "shipping_tracker",
+        "date": "2025-04-20",
+        "reliability": 0.94,
+        "text": "Order #ORD-7712 was delivered on April 5, 2025 and the customer initiated the return request on April 19, 2025 (14 days after delivery)."
+      },
+      {
+        "id": "E3",
+        "source": "warehouse_inspection_log",
+        "date": "2025-04-22",
+        "reliability": 0.92,
+        "text": "Returned package for #ORD-7712 arrived with factory seal intact and unopened."
+      }
+    ]
+  },
+  {
+    "id": "S5",
+    "domain": "medical",
+    "title": "Medical Screening Eligibility Under Refined Guidelines",
+    "query": "Is Patient P-309 (age 47, no symptoms, no family history) eligible for routine colorectal cancer screening?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_2018",
+        "date": "2018-06-01",
+        "reliability": 0.72,
+        "text": "Routine colorectal cancer screening for average-risk adults is recommended starting at age 50."
+      },
+      {
+        "id": "E2",
+        "source": "clinical_guideline_2024_update",
+        "date": "2024-05-15",
+        "reliability": 0.96,
+        "text": "Updated preventive guidelines lower the starting age for routine average-risk colorectal screening from 50 to 45 years."
+      },
+      {
+        "id": "E3",
+        "source": "patient_ehr_summary",
+        "date": "2025-03-18",
+        "reliability": 0.95,
+        "text": "Patient P-309 is 47 years old, asymptomatic, and classified as average risk with no prior screening on record."
+      }
+    ]
+  }
+]

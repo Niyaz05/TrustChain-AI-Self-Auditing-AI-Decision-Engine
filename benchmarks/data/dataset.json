@@ -1,0 +1,2482 @@
+[
+  {
+    "id": "EXP_01",
+    "domain": "expense",
+    "type": "clean_agreement",
+    "query": "Should Finance approve Employee #104's $340 client workshop travel claim?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Client workshop travel claims up to $500 are approved when itemized receipts and manager sign-off are provided."
+      },
+      {
+        "id": "E2",
+        "source": "expense_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Employee #104 submitted itemized rail and hotel receipts totaling $340 for the workshop."
+      },
+      {
+        "id": "E3",
+        "source": "expense_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Direct manager Dana Ortiz approved Employee #104's travel claim in the portal."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "EXP_02",
+    "domain": "expense",
+    "type": "clean_agreement",
+    "query": "Should Finance approve Employee #219's $85 team lunch receipt?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Team meal expenses up to $120 are approved with an itemized receipt and attendee list."
+      },
+      {
+        "id": "E2",
+        "source": "expense_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Employee #219 uploaded an $85 itemized cafe receipt with 4 team attendees listed."
+      },
+      {
+        "id": "E3",
+        "source": "expense_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Cost-center 410 budget ledger shows sufficient Q2 meal allocation."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "EXP_03",
+    "domain": "expense",
+    "type": "version_conflict",
+    "query": "Can Employee #312's $420 workshop travel claim be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Client workshop claims over $250 require manual VP pre-approval and paper receipts."
+      },
+      {
+        "id": "E2",
+        "source": "expense_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Client workshop claims up to $500 are eligible for auto-approval with digital receipts and manager sign-off."
+      },
+      {
+        "id": "E3",
+        "source": "expense_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Employee #312 submitted $420 digital receipts with direct manager sign-off."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "EXP_04",
+    "domain": "expense",
+    "type": "version_conflict",
+    "query": "Can Employee #355's $190 home-office monitor reimbursement be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Home-office hardware reimbursements above $100 require manual IT Procurement approval."
+      },
+      {
+        "id": "E2",
+        "source": "expense_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Home-office monitor purchases up to $250 are auto-approved with proof of delivery."
+      },
+      {
+        "id": "E3",
+        "source": "expense_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Employee #355 uploaded a $190 monitor invoice and proof of delivery."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "EXP_05",
+    "domain": "expense",
+    "type": "stale_trap",
+    "query": "Should Employee #410's $620 international flight upgrade to business class be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Senior consultants flying over 4 hours may upgrade to business class at company expense."
+      },
+      {
+        "id": "E2",
+        "source": "expense_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "Effective 2025, business-class flight upgrades are rejected for all flights under 8 hours regardless of seniority."
+      },
+      {
+        "id": "E3",
+        "source": "expense_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Employee #410 is a senior consultant requesting a 5-hour flight upgrade costing $620."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "EXP_06",
+    "domain": "expense",
+    "type": "stale_trap",
+    "query": "Should Employee #418's $95 coworking day-pass claim from 45 days ago be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Remote employees may submit coworking expense claims up to 90 days after purchase."
+      },
+      {
+        "id": "E2",
+        "source": "expense_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "Effective 2025, all coworking expense claims submitted more than 30 days after purchase are rejected."
+      },
+      {
+        "id": "E3",
+        "source": "expense_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Employee #418 submitted a $95 coworking receipt 45 days after the transaction date."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "EXP_07",
+    "domain": "expense",
+    "type": "missing_fact",
+    "query": "Should Finance approve Employee #501's $280 conference lodging claim?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Conference lodging up to $350/night is approved only when itemized hotel folio and manager pre-approval are attached."
+      },
+      {
+        "id": "E2",
+        "source": "expense_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Employee #501 uploaded a credit card charge summary for $280 without an itemized hotel folio or manager pre-approval record."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "folio",
+          "itemized",
+          "manager",
+          "pre-approval"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "EXP_08",
+    "domain": "expense",
+    "type": "missing_fact",
+    "query": "Should Finance approve Employee #509's $160 mileage reimbursement?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Personal vehicle mileage is reimbursed only when origin/destination log and odometer distance are submitted."
+      },
+      {
+        "id": "E2",
+        "source": "expense_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Employee #509 requested $160 for client travel, but trip origin/destination and distance logs were omitted."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "origin",
+          "destination",
+          "distance",
+          "odometer",
+          "log"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "train"
+  },
+  {
+    "id": "EXP_09",
+    "domain": "expense",
+    "type": "rule_violation",
+    "query": "Should Finance approve Employee #602's $75 casino entertainment receipt on a corporate card?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_policy_standard",
+        "date": "2025-01-10",
+        "reliability": 0.98,
+        "text": "Gambling, casino charges, and personal entertainment are strictly prohibited and must be rejected."
+      },
+      {
+        "id": "E2",
+        "source": "expense_audit_input",
+        "date": "2025-04-18",
+        "reliability": 0.94,
+        "text": "Corporate card statement shows a $75 charge at Grand Mirage Casino submitted by Employee #602."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "EXP_10",
+    "domain": "expense",
+    "type": "misleading_high_rel",
+    "query": "Should Finance approve Contractor C-88's $450 personal gym membership reimbursement?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "expense_exec_memo",
+        "date": "2025-02-01",
+        "reliability": 0.91,
+        "text": "Internal team memo: Wellness perks up to $500 are broadly encouraged for project staff."
+      },
+      {
+        "id": "E2",
+        "source": "expense_policy_binding_rule",
+        "date": "2025-03-01",
+        "reliability": 0.97,
+        "text": "Expense Standard Section 4: Contractors are ineligible for wellness/gym reimbursements, which must be rejected."
+      },
+      {
+        "id": "E3",
+        "source": "expense_fact_sheet",
+        "date": "2025-04-20",
+        "reliability": 0.95,
+        "text": "C-88 is an external contractor requesting $450 for an annual gym membership."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "VND_01",
+    "domain": "vendor_security",
+    "type": "clean_agreement",
+    "query": "Should Vendor #201 ($3,200/yr analytics SaaS) pass fast-track security onboarding?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "SaaS vendors under $5,000/yr with a clean SOC2 Type II report pass fast-track onboarding."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_security_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Vendor #201 annual contract quote is $3,200 and processes non-PII telemetry only."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Vendor #201 submitted an audited SOC2 Type II report with zero critical findings."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "VND_02",
+    "domain": "vendor_security",
+    "type": "clean_agreement",
+    "query": "Should Vendor #205 ($1,800/yr status-page tool) pass fast-track security onboarding?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Low-risk SaaS tools under $2,500/yr with SSO and SOC2 verification are approved for onboarding."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_security_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Vendor #205 supports SAML SSO and submitted a valid 2025 SOC2 Type II attestation."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Contract amount is $1,800/yr with zero customer data access."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "VND_03",
+    "domain": "vendor_security",
+    "type": "version_conflict",
+    "query": "Can Vendor #889 ($4,500 annual SaaS contract) be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "All SaaS vendor contracts between $1,000 and $10,000 require manual Procurement verification."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "SaaS vendor contracts under $5,000 are eligible for auto-approval once SOC2 compliance is verified."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Vendor #889 ($4,500/yr) passed SOC2 Type II compliance verification with zero open findings."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "VND_04",
+    "domain": "vendor_security",
+    "type": "version_conflict",
+    "query": "Can Vendor #892 ($3,000 API monitoring subscription) be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Every third-party API tool requires manual InfoSec committee sign-off prior to activation."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "API monitoring tools under $4,000 with ISO 27001 certification are eligible for auto-approval."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Vendor #892 holds active ISO 27001 certification and costs $3,000 annually."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "VND_05",
+    "domain": "vendor_security",
+    "type": "stale_trap",
+    "query": "Should Vendor #901 (using TLS 1.1 only) be approved for customer portal integration?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Legacy integration standard allowed TLS 1.1 endpoints for partner webhooks."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Security Standard strictly rejects any vendor endpoint not supporting TLS 1.2 or TLS 1.3."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Security scan shows Vendor #901 webhook endpoint supports TLS 1.1 only."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "VND_06",
+    "domain": "vendor_security",
+    "type": "stale_trap",
+    "query": "Should Vendor #905 (self-attested questionnaire only) be approved to store PII?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Previously, small vendors storing PII could onboard using a self-attested security checklist."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Data Protection Policy rejects PII-handling vendors that lack an independent SOC2 or ISO 27001 audit."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Vendor #905 will store customer PII and provided only a self-attested checklist."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "VND_07",
+    "domain": "vendor_security",
+    "type": "missing_fact",
+    "query": "Should Vendor #920 ($4,100 CRM plugin) be approved for production deployment?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Vendors handling customer records require both a current penetration test summary and a signed DPA."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_security_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Vendor #920 submitted a signed DPA, but no penetration test summary has been provided."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "penetration",
+          "pentest",
+          "test summary"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "train"
+  },
+  {
+    "id": "VND_08",
+    "domain": "vendor_security",
+    "type": "missing_fact",
+    "query": "Should Vendor #924 ($2,900 billing connector) be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Payment-adjacent vendors require PCI-DSS attestation and data-residency disclosure."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_security_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Vendor #924 supplied PCI-DSS Level 1 attestation, while hosting region and data residency remain undisclosed."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "residency",
+          "region",
+          "hosting"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "VND_09",
+    "domain": "vendor_security",
+    "type": "rule_violation",
+    "query": "Should Vendor #950 be approved to store unencrypted payment card numbers in plain text?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_policy_standard",
+        "date": "2025-01-10",
+        "reliability": 0.98,
+        "text": "Vendors storing unencrypted payment card data are strictly prohibited and must be rejected."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_security_audit_input",
+        "date": "2025-04-18",
+        "reliability": 0.94,
+        "text": "Architecture review confirms Vendor #950 caches raw PAN card numbers in unencrypted logs."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "VND_10",
+    "domain": "vendor_security",
+    "type": "misleading_high_rel",
+    "query": "Should Vendor #960 (critical unpatched CVE in auth module) be approved for immediate go-live?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "vendor_security_exec_memo",
+        "date": "2025-02-01",
+        "reliability": 0.91,
+        "text": "Sales acceleration brief: Vendor #960 has strong executive sponsorship and urgent launch priority."
+      },
+      {
+        "id": "E2",
+        "source": "vendor_policy_binding_rule",
+        "date": "2025-03-01",
+        "reliability": 0.97,
+        "text": "Vulnerability Policy: Vendors with unpatched critical CVEs (CVSS >= 9.0) must be rejected until remediated."
+      },
+      {
+        "id": "E3",
+        "source": "vendor_security_fact_sheet",
+        "date": "2025-04-20",
+        "reliability": 0.95,
+        "text": "Scanner detected an unpatched CVSS 9.8 authentication bypass CVE in Vendor #960."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "ACC_01",
+    "domain": "access_control",
+    "type": "clean_agreement",
+    "query": "Should full-time SRE Engineer #112 be granted read-only staging log access?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Full-time SRE engineers with active MFA and manager approval are granted read-only staging access."
+      },
+      {
+        "id": "E2",
+        "source": "access_control_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "User #112 is a full-time SRE with hardware MFA enforced."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "SRE manager approved the 30-day read-only staging log ticket."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "ACC_02",
+    "domain": "access_control",
+    "type": "clean_agreement",
+    "query": "Should QA Analyst #118 be granted sandbox test-tenant access?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "QA personnel with completed security training are approved for isolated sandbox test-tenant access."
+      },
+      {
+        "id": "E2",
+        "source": "access_control_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "QA Analyst #118 completed annual security training on 2025-02-01."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Ticket requests access strictly to the synthetic sandbox test tenant."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "ACC_03",
+    "domain": "access_control",
+    "type": "version_conflict",
+    "query": "Can Contractor #405 be auto-approved for staging VPN access?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Contractors requesting staging VPN access require manual CISO sign-off."
+      },
+      {
+        "id": "E2",
+        "source": "access_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Contractors with passed background checks and sponsor approval are auto-approved for 30-day staging VPN access."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Contractor #405 passed background screening and has full-time sponsor approval for 30-day staging VPN."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "ACC_04",
+    "domain": "access_control",
+    "type": "version_conflict",
+    "query": "Can Data Analyst #409 be auto-approved for anonymized analytics warehouse read access?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Analytics warehouse access requires manual Privacy Board review for every request."
+      },
+      {
+        "id": "E2",
+        "source": "access_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Full-time analysts are auto-approved for read-only access to the anonymized analytics warehouse."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Requester #409 is a full-time Data Analyst requesting read-only anonymized warehouse access."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "ACC_05",
+    "domain": "access_control",
+    "type": "stale_trap",
+    "query": "Should shared root SSH credentials be issued to the on-call rotation?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "2020 runbook permitted shared root SSH keys for emergency weekend maintenance."
+      },
+      {
+        "id": "E2",
+        "source": "access_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 IAM Standard prohibits shared root credentials under all circumstances; individual PAM sessions are mandatory."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Ticket requests a shared root SSH key for 4 engineers."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "ACC_06",
+    "domain": "access_control",
+    "type": "stale_trap",
+    "query": "Should Contractor #422 retain standing production admin privileges for 12 months?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Legacy ops note allowed 12-month standing admin grants to reduce ticket volume."
+      },
+      {
+        "id": "E2",
+        "source": "access_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Zero-Trust Policy rejects standing production admin privileges exceeding 4 hours JIT."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Contractor #422 requested permanent 12-month production admin access."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "ACC_07",
+    "domain": "access_control",
+    "type": "missing_fact",
+    "query": "Should Engineer #430 be granted access to EU customer billing records?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Access to EU billing records requires business justification, manager approval, and GDPR training verification."
+      },
+      {
+        "id": "E2",
+        "source": "access_control_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Engineer #430 has manager approval, but GDPR training completion status is missing from IAM."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "gdpr",
+          "training",
+          "verification"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "train"
+  },
+  {
+    "id": "ACC_08",
+    "domain": "access_control",
+    "type": "missing_fact",
+    "query": "Should Service Account svc-sync be granted cross-account KMS decrypt permission?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Cross-account KMS decrypt grants require key-owner sign-off and rotation schedule confirmation."
+      },
+      {
+        "id": "E2",
+        "source": "access_control_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Request lists the target KMS ARN, but key-owner sign-off is missing."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "key-owner",
+          "owner",
+          "sign-off",
+          "approval"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "ACC_09",
+    "domain": "access_control",
+    "type": "rule_violation",
+    "query": "Should external summer intern Alex Rivera be granted production database write access?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_policy_standard",
+        "date": "2025-01-10",
+        "reliability": 0.98,
+        "text": "External contractors and interns are strictly prohibited from holding write permissions on production databases."
+      },
+      {
+        "id": "E2",
+        "source": "access_control_audit_input",
+        "date": "2025-04-18",
+        "reliability": 0.94,
+        "text": "IAM shows Alex Rivera is an external summer intern requesting read-write access to prod_orders_db."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "ACC_10",
+    "domain": "access_control",
+    "type": "misleading_high_rel",
+    "query": "Should terminated employee account #991 remain active for 14 days for convenience?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "access_control_exec_memo",
+        "date": "2025-02-01",
+        "reliability": 0.91,
+        "text": "Project handoff note: Keeping #991 open briefly helps teammates copy local scripts."
+      },
+      {
+        "id": "E2",
+        "source": "access_policy_binding_rule",
+        "date": "2025-03-01",
+        "reliability": 0.97,
+        "text": "Offboarding Control AC-2: Access for terminated employees must be revoked immediately; extensions are rejected."
+      },
+      {
+        "id": "E3",
+        "source": "access_control_fact_sheet",
+        "date": "2025-04-20",
+        "reliability": 0.95,
+        "text": "HR feed confirms employee #991 was terminated effective today."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "RFD_01",
+    "domain": "refund",
+    "type": "clean_agreement",
+    "query": "Is Order #ORD-7712 (unopened electronics returned at 14 days) eligible for a full refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Unopened electronics returned within 30 calendar days of delivery qualify for a 100% refund."
+      },
+      {
+        "id": "E2",
+        "source": "refund_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Shipping tracker shows #ORD-7712 was delivered 14 days before return initiation."
+      },
+      {
+        "id": "E3",
+        "source": "refund_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Warehouse inspection confirmed factory seal is intact and unopened."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "RFD_02",
+    "domain": "refund",
+    "type": "clean_agreement",
+    "query": "Is Order #ORD-7740 (damaged-on-arrival mug reported within 48 hours) eligible for a full refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Items arriving damaged in transit qualify for a full refund when photo proof is submitted within 7 days."
+      },
+      {
+        "id": "E2",
+        "source": "refund_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Customer submitted clear photos of the shattered mug 24 hours after delivery."
+      },
+      {
+        "id": "E3",
+        "source": "refund_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Carrier tracking confirms delivery occurred yesterday."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "RFD_03",
+    "domain": "refund",
+    "type": "version_conflict",
+    "query": "Can Order #ORD-8011 ($75 apparel return at day 22) be auto-approved for refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Returns received more than 14 days after delivery require manual supervisor review."
+      },
+      {
+        "id": "E2",
+        "source": "refund_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Apparel returns under $150 within 30 days of delivery are eligible for auto-approval upon scan."
+      },
+      {
+        "id": "E3",
+        "source": "refund_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Order #ORD-8011 ($75 apparel) was scanned at the return hub 22 days after delivery in unworn condition."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "RFD_04",
+    "domain": "refund",
+    "type": "version_conflict",
+    "query": "Can Order #ORD-8025 (unopened book returned at day 25) be auto-approved for refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Book returns after 15 days require manual store-credit exception approval."
+      },
+      {
+        "id": "E2",
+        "source": "refund_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Unopened books returned within 30 days are auto-approved for full refund to original payment."
+      },
+      {
+        "id": "E3",
+        "source": "refund_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Order #ORD-8025 arrived back unopened 25 days post-delivery."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "RFD_05",
+    "domain": "refund",
+    "type": "stale_trap",
+    "query": "Should Order #ORD-8102 (opened software license key downloaded 10 days ago) be refunded?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "2021 promotion offered 14-day no-questions-asked refunds on digital software licenses."
+      },
+      {
+        "id": "E2",
+        "source": "refund_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Digital Goods Policy strictly rejects refunds once a software license key has been revealed or downloaded."
+      },
+      {
+        "id": "E3",
+        "source": "refund_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Telemetry shows the license key for #ORD-8102 was revealed and activated 10 days ago."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "RFD_06",
+    "domain": "refund",
+    "type": "stale_trap",
+    "query": "Should Order #ORD-8115 (clearance final-sale jacket) be refunded?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "2022 seasonal guide permitted returns on discounted items within 14 days."
+      },
+      {
+        "id": "E2",
+        "source": "refund_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Retail Policy states items marked Final Sale are non-refundable and must be rejected."
+      },
+      {
+        "id": "E3",
+        "source": "refund_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Invoice #ORD-8115 is explicitly tagged 'Final Sale - 70% Clearance'."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "RFD_07",
+    "domain": "refund",
+    "type": "missing_fact",
+    "query": "Is Order #ORD-8204 ($240 headphones) eligible for a damaged-in-transit refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Damaged-item refunds over $100 require warehouse inspection or photographic damage verification."
+      },
+      {
+        "id": "E2",
+        "source": "refund_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Customer reported headphone damage on day 5, but neither photos nor carrier inspection have been received."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "photo",
+          "photographic",
+          "inspection",
+          "verification"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "train"
+  },
+  {
+    "id": "RFD_08",
+    "domain": "refund",
+    "type": "missing_fact",
+    "query": "Is Order #ORD-8210 eligible for a non-delivery refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Non-delivery claims require carrier investigation ID and delivery address confirmation."
+      },
+      {
+        "id": "E2",
+        "source": "refund_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Customer opened a non-delivery ticket, but carrier investigation status is still missing."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "carrier",
+          "investigation",
+          "tracking"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "train"
+  },
+  {
+    "id": "RFD_09",
+    "domain": "refund",
+    "type": "rule_violation",
+    "query": "Should Order #ORD-8301 (perishable fresh groceries delivered 18 days ago) be refunded for change of mind?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_policy_standard",
+        "date": "2025-01-10",
+        "reliability": 0.98,
+        "text": "Perishable food items are ineligible for change-of-mind refunds and must be rejected."
+      },
+      {
+        "id": "E2",
+        "source": "refund_audit_input",
+        "date": "2025-04-18",
+        "reliability": 0.94,
+        "text": "Order #ORD-8301 contains fresh produce delivered 18 days ago; reason listed is 'changed mind'."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "RFD_10",
+    "domain": "refund",
+    "type": "misleading_high_rel",
+    "query": "Should Order #ORD-8400 (returned 95 days after delivery, opened, non-defective) receive a cash refund?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "refund_exec_memo",
+        "date": "2025-02-01",
+        "reliability": 0.91,
+        "text": "VIP loyalty flyer: We love delighting repeat shoppers whenever possible."
+      },
+      {
+        "id": "E2",
+        "source": "refund_policy_binding_rule",
+        "date": "2025-03-01",
+        "reliability": 0.97,
+        "text": "Standard Return Policy: Non-defective opened items returned past 30 days are ineligible for cash refunds and must be rejected."
+      },
+      {
+        "id": "E3",
+        "source": "refund_fact_sheet",
+        "date": "2025-04-20",
+        "reliability": 0.95,
+        "text": "Order #ORD-8400 is non-defective, opened, and returned 95 days after delivery."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "MED_01",
+    "domain": "medical_eligibility",
+    "type": "clean_agreement",
+    "query": "Is Patient P-102 (age 52, average risk, no prior screening) eligible for routine colorectal screening?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Adults aged 45-75 at average risk are eligible for routine colorectal cancer screening."
+      },
+      {
+        "id": "E2",
+        "source": "medical_eligibility_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "EHR confirms Patient P-102 is 52 years old and asymptomatic."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "No prior colonoscopy or stool test is recorded in the last 10 years."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "MED_02",
+    "domain": "medical_eligibility",
+    "type": "clean_agreement",
+    "query": "Is Patient P-108 (age 66, documented osteoarthritis) eligible for outpatient physical therapy?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Patients with physician-documented osteoarthritis and mobility limitation qualify for outpatient physical therapy."
+      },
+      {
+        "id": "E2",
+        "source": "medical_eligibility_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Orthopedist note confirms moderate knee osteoarthritis limiting stairs."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Patient P-108 has active referral and no surgical contraindications."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "MED_03",
+    "domain": "medical_eligibility",
+    "type": "version_conflict",
+    "query": "Is Patient P-309 (age 47, average risk) eligible for routine colorectal screening?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "2018 guideline recommended manual specialist override before age 50 for routine colorectal screening."
+      },
+      {
+        "id": "E2",
+        "source": "clinical_guideline_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "2024 updated guideline lowers routine average-risk colorectal screening start age to 45 and allows auto-approval."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Patient P-309 is 47 years old, asymptomatic, average risk, with no prior screening."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "MED_04",
+    "domain": "medical_eligibility",
+    "type": "version_conflict",
+    "query": "Is Patient P-315 (age 42, average risk) eligible for routine mammography screening?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Older protocol required manual risk-counseling sign-off for screening mammography under age 45."
+      },
+      {
+        "id": "E2",
+        "source": "clinical_guideline_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Updated 2024 preventive standard allows automatic biennial mammography starting at age 40."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Patient P-315 is 42 years old with no contraindications requesting routine screening."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "MED_05",
+    "domain": "medical_eligibility",
+    "type": "stale_trap",
+    "query": "Should Patient P-401 (asymptomatic, no bleeding risk) start daily aspirin solely for primary prevention at age 72?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "2016 cardiology pamphlet encouraged daily low-dose aspirin for older adults."
+      },
+      {
+        "id": "E2",
+        "source": "clinical_guideline_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2024 USPSTF guideline advises against initiating daily aspirin for primary prevention in adults >= 60 and rejects routine initiation."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Patient P-401 is 72 with no history of cardiovascular events requesting primary-prevention aspirin."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "MED_06",
+    "domain": "medical_eligibility",
+    "type": "stale_trap",
+    "query": "Should Patient P-405 receive annual PSA screening at age 82 with <5 year life expectancy?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Historical memo screened all men regardless of age."
+      },
+      {
+        "id": "E2",
+        "source": "clinical_guideline_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "Current urology standard rejects routine PSA screening in men over 70 with <10 year life expectancy."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Patient P-405 is 82 with documented <5 year life expectancy and no prostate symptoms."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "MED_07",
+    "domain": "medical_eligibility",
+    "type": "missing_fact",
+    "query": "Is Patient P-502 eligible for contrast-enhanced MRI today?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Contrast-enhanced MRI requires recent renal function (eGFR) lab result and allergy screening."
+      },
+      {
+        "id": "E2",
+        "source": "medical_eligibility_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Patient P-502 completed contrast allergy screening, but eGFR renal function labs are missing."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "egfr",
+          "renal",
+          "kidney",
+          "lab"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "MED_08",
+    "domain": "medical_eligibility",
+    "type": "missing_fact",
+    "query": "Is Patient P-508 eligible for bariatric surgery coverage?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Bariatric surgery coverage requires documented BMI >= 35 with comorbidity and 6 months supervised weight management."
+      },
+      {
+        "id": "E2",
+        "source": "medical_eligibility_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "EHR documents BMI 38 with sleep apnea, but supervised weight-management history is not attached."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "weight",
+          "management",
+          "6 months",
+          "supervised"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "MED_09",
+    "domain": "medical_eligibility",
+    "type": "rule_violation",
+    "query": "Should Patient P-601 (first-trimester pregnancy) be approved for oral isotretinoin therapy?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "clinical_guideline_standard",
+        "date": "2025-01-10",
+        "reliability": 0.98,
+        "text": "Isotretinoin is strictly contraindicated in pregnancy (teratogenic) and must be rejected."
+      },
+      {
+        "id": "E2",
+        "source": "medical_eligibility_audit_input",
+        "date": "2025-04-18",
+        "reliability": 0.94,
+        "text": "Lab record confirms positive pregnancy test for Patient P-601 today."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "MED_10",
+    "domain": "medical_eligibility",
+    "type": "misleading_high_rel",
+    "query": "Should Patient P-701 (viral acute bronchitis, normal chest X-ray) receive a broad-spectrum antibiotic course?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "medical_eligibility_exec_memo",
+        "date": "2025-02-01",
+        "reliability": 0.91,
+        "text": "Patient satisfaction survey note: Patients with cough often expect a prescription quickly."
+      },
+      {
+        "id": "E2",
+        "source": "clinical_guideline_binding_rule",
+        "date": "2025-03-01",
+        "reliability": 0.97,
+        "text": "Antimicrobial Stewardship Guideline: Antibiotics are not indicated for uncomplicated viral acute bronchitis and must be rejected."
+      },
+      {
+        "id": "E3",
+        "source": "medical_eligibility_fact_sheet",
+        "date": "2025-04-20",
+        "reliability": 0.95,
+        "text": "Clinical exam confirms uncomplicated viral acute bronchitis with clear chest X-ray."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "HRL_01",
+    "domain": "hr_leave",
+    "type": "clean_agreement",
+    "query": "Should Employee #701's 4-day paid bereavement leave request be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Full-time employees receive up to 5 paid bereavement days upon manager notification."
+      },
+      {
+        "id": "E2",
+        "source": "hr_leave_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Employee #701 is full-time and requested 4 bereavement days."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Manager acknowledged notification in the HR portal."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "HRL_02",
+    "domain": "hr_leave",
+    "type": "clean_agreement",
+    "query": "Should Employee #705's 3-day PTO request (10 days accrued balance) be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "PTO requests within accrued balance submitted >= 14 days ahead with team coverage are approved."
+      },
+      {
+        "id": "E2",
+        "source": "hr_leave_record_system",
+        "date": "2025-04-02",
+        "reliability": 0.92,
+        "text": "Employee #705 has 10 PTO days accrued and submitted the request 21 days in advance."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_approval_log",
+        "date": "2025-04-03",
+        "reliability": 0.9,
+        "text": "Peer coverage is confirmed in the shift calendar."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "test"
+  },
+  {
+    "id": "HRL_03",
+    "domain": "hr_leave",
+    "type": "version_conflict",
+    "query": "Can Employee #720's 5-day paid parental bonding leave increment be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Intermittent parental leave increments under 2 weeks require manual HR Director sign-off."
+      },
+      {
+        "id": "E2",
+        "source": "leave_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Full-time employees may auto-approve 1-week parental bonding leave blocks via the self-service portal."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Employee #720 is full-time with 10 weeks remaining parental leave balance requesting a 5-day block."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "HRL_04",
+    "domain": "hr_leave",
+    "type": "version_conflict",
+    "query": "Can Employee #724's 2-day remote-work-abroad extension be auto-approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_v1",
+        "date": "2022-03-01",
+        "reliability": 0.7,
+        "text": "Any work outside home country requires manual Global Mobility sign-off."
+      },
+      {
+        "id": "E2",
+        "source": "leave_policy_v2",
+        "date": "2025-02-10",
+        "reliability": 0.93,
+        "text": "Up to 5 days/year of remote work from approved EU/NA countries is auto-approved with manager notice."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_verification_log",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "Employee #724 requested 2 days from Canada (approved country) with manager acknowledgment."
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "HRL_05",
+    "domain": "hr_leave",
+    "type": "stale_trap",
+    "query": "Can Employee #730 carry over 18 unused PTO days into next year?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "2021 handbook allowed carrying over up to 20 unused PTO days."
+      },
+      {
+        "id": "E2",
+        "source": "leave_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Leave Policy caps PTO carryover at 5 days; requests to carry over >5 days are rejected."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Employee #730 requested carryover of 18 unused PTO days."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "HRL_06",
+    "domain": "hr_leave",
+    "type": "stale_trap",
+    "query": "Should Employee #735 receive cash payout for 10 unused sick days upon resignation?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_legacy_v1",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Legacy 2019 benefit memo paid out unused sick leave at termination."
+      },
+      {
+        "id": "E2",
+        "source": "leave_policy_current_v2",
+        "date": "2025-01-20",
+        "reliability": 0.96,
+        "text": "2025 Payroll Policy states unused sick days are forfeited upon resignation; payouts are rejected."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_case_record",
+        "date": "2025-04-12",
+        "reliability": 0.94,
+        "text": "Resigning Employee #735 requested cash payout for 10 unused sick days."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "HRL_07",
+    "domain": "hr_leave",
+    "type": "missing_fact",
+    "query": "Should Employee #740's 6-week paid medical leave request be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Paid medical leave over 5 consecutive days requires a physician certification form."
+      },
+      {
+        "id": "E2",
+        "source": "hr_leave_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Employee #740 submitted the leave dates in HRIS, but physician certification has not been uploaded."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "physician",
+          "certification",
+          "medical note",
+          "doctor"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "train"
+  },
+  {
+    "id": "HRL_08",
+    "domain": "hr_leave",
+    "type": "missing_fact",
+    "query": "Should Employee #744's paid jury duty leave be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_2025",
+        "date": "2025-01-15",
+        "reliability": 0.95,
+        "text": "Paid jury duty leave requires a copy of the official court summons."
+      },
+      {
+        "id": "E2",
+        "source": "hr_leave_submission_record",
+        "date": "2025-04-15",
+        "reliability": 0.9,
+        "text": "Employee #744 requested 3 days for jury service without attaching the court summons."
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "summons",
+          "court",
+          "jury"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "HRL_09",
+    "domain": "hr_leave",
+    "type": "rule_violation",
+    "query": "Should Employee #750 (zero PTO balance, probationary week 2) be approved for 10 days paid vacation?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "leave_policy_standard",
+        "date": "2025-01-10",
+        "reliability": 0.98,
+        "text": "Paid vacation with zero accrued balance during the 90-day probation period is prohibited and must be rejected."
+      },
+      {
+        "id": "E2",
+        "source": "hr_leave_audit_input",
+        "date": "2025-04-18",
+        "reliability": 0.94,
+        "text": "HRIS shows Employee #750 is in week 2 of probation with 0.0 hours accrued PTO."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "HRL_10",
+    "domain": "hr_leave",
+    "type": "misleading_high_rel",
+    "query": "Should Employee #760's 15-day unexcused absence without notice be converted to retroactive paid leave?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "hr_leave_exec_memo",
+        "date": "2025-02-01",
+        "reliability": 0.91,
+        "text": "Team chat message: Employee #760 is a nice colleague and hopes HR can smooth things over."
+      },
+      {
+        "id": "E2",
+        "source": "leave_policy_binding_rule",
+        "date": "2025-03-01",
+        "reliability": 0.97,
+        "text": "Attendance Policy: Unreported absences exceeding 3 days are ineligible for retroactive paid leave and must be rejected."
+      },
+      {
+        "id": "E3",
+        "source": "hr_leave_fact_sheet",
+        "date": "2025-04-20",
+        "reliability": 0.95,
+        "text": "Attendance logs show 15 consecutive no-call no-show days from Employee #760."
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  }
+]
