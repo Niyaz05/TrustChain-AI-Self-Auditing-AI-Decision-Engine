@@ -336,7 +336,15 @@ See [docs/comparison.md](docs/comparison.md) for the full feature matrix compari
 
 ---
 
-## Future Work & License
 
-- **Future Work**: Pool-adjacent-violators isotonic calibration, hybrid BM25 + local `nomic-embed-text` retrieval, PDF OCR fallback, multi-reviewer quorum, and signed PDF audit exports.
+## Future Work
+
+This project is a research-grade prototype. The following enhancements would move it toward production readiness:
+
+1.  **Richer Retrieval:** Replace the pure-Python BM25 retriever with a hybrid system that combines BM25 with a local embedding model (e.g., `nomic-embed-text`) for better semantic search.
+2.  **Advanced Calibration:** Replace the 5-bin histogram method with **pool-adjacent-violators (PAV) isotonic regression** for more accurate and granular confidence calibration.
+3.  **Multi-Model Consensus:** Extend the decision engine to support a "quorum" of different local models (e.g., `gemma` + `llama`), where the final decision and confidence are derived from their agreement.
+4.  **Enhanced Document Ingestion:** Add OCR fallback (e.g., using `pytesseract` or `pdf2image`) to process scanned, image-only PDFs, which are currently rejected.
+5.  **Scalable Storage:** Migrate the JSONL-based audit ledger and JSON-based learning stores to a transactional database (e.g., SQLite or PostgreSQL) to support concurrent users and more complex queries.
+6.  **Signed Audit Exports:** Implement cryptographically signed (e.g., using `cryptography` or `gpg`) PDF or Markdown exports of the audit trail for legal and regulatory compliance.
 - **License**: Educational and research prototype provided under the **MIT License**.
