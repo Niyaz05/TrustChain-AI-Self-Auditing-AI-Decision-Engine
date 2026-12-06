@@ -406,12 +406,36 @@ def compute_all_metrics(
         for t, vals in sorted(by_type.items())
     }
 
+    # Hybrid / loan-specific & audit-graph storage accounting
+    loan_rows = [r for r in records if r.get("domain") == "loan"]
+    loan_acc = (
+        round(
+            sum(1 for r in loan_rows if r["pred_label"] == r["gold_label"])
+            / len(loan_rows),
+            4,
+        )
+        if loan_rows
+        else None
+    )
+    rules_total = sum(int(r.get("rules_extracted_total", 0)) for r in records)
+    rules_verified = sum(int(r.get("rules_verified_count", 0)) for r in records)
+    rule_verif_rate = round(rules_verified / rules_total, 4) if rules_total > 0 else None
+    disagreed_cnt = sum(1 for r in records if bool(r.get("llm_disagreed", False)))
+    bytes_with_graph = [int(r.get("audit_bytes_with_graph", r.get("audit_trace_bytes", 0))) for r in records]
+    bytes_without_graph = [int(r.get("audit_bytes_without_graph", 0)) for r in records]
+
     return {
         "count": n,
         "decision": cls_m,
         "evidence": ev_m,
         "conflict": conf_m,
         "missing_info": miss_m,
+        "hybrid": {
+            "loan_count": len(loan_rows),
+            "loan_arithmetic_accuracy": loan_acc,
+            "rule_verification_rate": rule_verif_rate,
+            "llm_code_disagreement_rate": round(disagreed_cnt / n, 4),
+        },
         "provenance": {
             "hallucinated_id_rate_before": round(halluc_before / n, 4),
             "hallucinated_ids_total_before": halluc_total,
@@ -449,6 +473,8 @@ def compute_all_metrics(
             "tokens_in_mean": round(sum(tokens_in) / n, 2),
             "tokens_out_mean": round(sum(tokens_out) / n, 2),
             "audit_trace_bytes_mean": round(sum(trace_bytes) / n, 1),
+            "audit_bytes_with_graph_mean": round(sum(bytes_with_graph) / n, 1),
+            "audit_bytes_without_graph_mean": round(sum(bytes_without_graph) / n, 1),
             "peak_memory_mb": _get_peak_memory_mb(),
             "decisions_per_minute": round((n / total_time_s) * 60.0, 2)
             if total_time_s > 0

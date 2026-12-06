@@ -554,7 +554,11 @@ def update_confidence(
     ev_by_id = {
         str(ev.get("id")): str(ev.get("source"))
         for ev in record.get("evidence", [])
-        if isinstance(ev, dict) and ev.get("id") and ev.get("source")
+        if isinstance(ev, dict)
+        and ev.get("id")
+        and ev.get("source")
+        and ev.get("source") != "rules_engine"
+        and ev.get("computed_by") != "code"
     }
 
     if outcome is True:

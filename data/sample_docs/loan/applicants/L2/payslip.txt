@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L2
+document_type: payslip
+Date: 2025-04-10
+payslip_count: 3
+verified_monthly_income: 5000
+
+Verified 3-month consolidated payroll statement confirms gross monthly pay is $5,000 with 3 years of continuous employment.

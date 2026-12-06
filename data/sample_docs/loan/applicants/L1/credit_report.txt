@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L1
+document_type: credit_report
+Date: 2025-04-10
+credit_score: 760
+monthly_debt: 1800
+
+Bureau report confirms FICO score is 760 with zero delinquencies and $1,800 total monthly debt obligations.

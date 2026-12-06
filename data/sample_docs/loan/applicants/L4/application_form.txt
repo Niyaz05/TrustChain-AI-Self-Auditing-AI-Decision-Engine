@@ -1,0 +1,11 @@
+SYNTHETIC DEMO DATA
+applicant_id: L4
+document_type: application_form
+Date: 2025-04-15
+declared_income: 7500
+monthly_debt: 1800
+loan_amount: 240000
+property_value: 350000
+employment_years: 4
+
+Applicant L4 requests a $240,000 mortgage on a $350,000 property and self-declares $7,500 monthly income. No payslip or tax return was attached.

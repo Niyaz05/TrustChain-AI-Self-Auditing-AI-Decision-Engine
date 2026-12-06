@@ -1,0 +1,1245 @@
+{
+  "case_id": "L4",
+  "is_replay": true,
+  "recorded_by_model": "gemma4",
+  "recorded_at": "2026-12-06T15:17:05.182759+00:00",
+  "case": {
+    "id": "L4",
+    "domain": "loan",
+    "title": "L4 · Missing Income Proof",
+    "subtitle": "Self-declared $7,500 income, FICO 740, no payslip attached",
+    "demonstrates": "Deterministic escalation (ESCALATE) when required verified proof of income is absent.",
+    "query": "Should loan application #L4 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2022-03-01",
+        "reliability": 0.72,
+        "text": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.94,
+        "text": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 2)\nEffective: 2025-02-10\n\n1. Updated Underwriting Thresholds\n- Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720).\n- Minimum credit score: 640 FICO.\n- Maximum LTV: 85% of appraised property value.\n- Minimum employment: 1 year of continuous employment.\n\n2. Documentation\n- Income proof: 3 payslips or a tax return required for income verification."
+      },
+      {
+        "id": "E3",
+        "source": "regulatory_guidelines.md",
+        "date": "2025-01-05",
+        "reliability": 0.96,
+        "text": "SYNTHETIC DEMO DATA\n# Lending Regulatory & Fairness Guidelines\nEffective: 2025-01-05\n\n1. Adverse Action & Transparency\nWhenever a loan application is declined or flagged for modification, specific plain-language reasons citing the exact threshold and measured applicant figures must be provided in writing to the applicant.\n\n2. Human Accountability\nHuman review is required for all automated underwriting recommendations. Automated systems serve solely as decision support; final credit authority rests with a licensed loan officer or compliance reviewer."
+      },
+      {
+        "id": "E4",
+        "source": "L4/application_form.txt",
+        "date": "2025-04-15",
+        "reliability": 0.65,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L4\ndocument_type: application_form\nDate: 2025-04-15\ndeclared_income: 7500\nmonthly_debt: 1800\nloan_amount: 240000\nproperty_value: 350000\nemployment_years: 4\n\nApplicant L4 requests a $240,000 mortgage on a $350,000 property and self-declares $7,500 monthly income. No payslip or tax return was attached."
+      },
+      {
+        "id": "E5",
+        "source": "L4/bank_statement.txt",
+        "date": "2025-04-14",
+        "reliability": 0.94,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L4\ndocument_type: bank_statement\nDate: 2025-04-14\nmonthly_debt: 1800\n\nBank statement confirms $1,800/month recurring debt payments; payroll deposit verification is absent pending employer payslips."
+      },
+      {
+        "id": "E6",
+        "source": "L4/credit_report.txt",
+        "date": "2025-04-15",
+        "reliability": 0.95,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L4\ndocument_type: credit_report\nDate: 2025-04-15\ncredit_score: 740\nmonthly_debt: 1800\n\nCredit bureau report shows FICO score is 740 with $1,800 monthly debt obligations."
+      }
+    ]
+  },
+  "decision": {
+    "decision": "ESCALATE: The loan application should be rejected due to insufficient income documentation.",
+    "decision_label": "ESCALATE",
+    "confidence": 0.5,
+    "domain": "loan",
+    "reasoning_path": [
+      "The applicant L4 requests a mortgage of $240,000 on a property valued at $350,000 (E4).",
+      "Under the current policy (Version 2), income proof requires 3 payslips or a tax return (E2).",
+      "The application materials confirm that no payslip or tax return was attached (E4).",
+      "A deterministic check confirms this failure: Verified Income Proof Check fails because payslip_count is 0.0, which is below the required threshold of 3.0 (E6).",
+      "LLM/code disagreement: LLM proposed REJECT, kept code label ESCALATE (confidence capped at 0.60).",
+      "Confidence capped due to conflicting evidence"
+    ],
+    "evidence": [
+      {
+        "id": "E2",
+        "content": "Income proof requires 3 payslips or a tax return.",
+        "source": "lending_policy_v2.txt",
+        "reliability": 0.94,
+        "timestamp": "2025-02-10",
+        "computed_by": null
+      },
+      {
+        "id": "E4",
+        "content": "No payslip or tax return was attached.",
+        "source": "L4/application_form.txt",
+        "reliability": 0.65,
+        "timestamp": "2025-04-15",
+        "computed_by": null
+      },
+      {
+        "id": "E6",
+        "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 -> FAIL.",
+        "source": "L4/credit_report.txt",
+        "reliability": 0.95,
+        "timestamp": "2025-04-15",
+        "computed_by": null
+      },
+      {
+        "id": "E1",
+        "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+        "source": "lending_policy_v1.txt",
+        "reliability": 0.72,
+        "timestamp": "2022-03-01",
+        "computed_by": null
+      },
+      {
+        "id": "CHK_6",
+        "content": "DTI Ratio Check (conditional limit 50% for score >= 720): (monthly_debt / monthly_income) * 100 = 24.0 (limit 50.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_7",
+        "content": "Minimum Credit Score Check: credit_score >= threshold = 740.0 (limit 640.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_8",
+        "content": "Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 68.57 (limit 85.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_9",
+        "content": "Employment Tenure Check: employment_years >= threshold = 4.0 (limit 1.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_10",
+        "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 (limit 3.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "conflicts": [
+      {
+        "evidence_a": "E1",
+        "evidence_b": "E2",
+        "description": "The required documentation for income proof differs: E1 (2022) requires at least 1 payslip, while E2 (2025) requires 3 payslips or a tax return.",
+        "detected_by": "llm"
+      }
+    ],
+    "missing_info": [
+      "Confirmation of the current effective lending policy version for L4's application date (E2 is preferred but not confirmed as final).",
+      "Verified proof of income (payslip or tax return)"
+    ],
+    "policy_constraints": [
+      "Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)",
+      "Minimum credit score: 640 FICO (E2)",
+      "Maximum LTV: 85% of appraised property value (E2)",
+      "Minimum employment: 1 year of continuous employment (E2)",
+      "Income proof requires 3 payslips or a tax return (E2)"
+    ],
+    "usage": {
+      "prompt_tokens": 5127,
+      "completion_tokens": 1465,
+      "latency_s": 105.5365,
+      "retries": 0,
+      "estimated": false
+    },
+    "checks": [
+      {
+        "check_id": "CHK_6",
+        "name": "DTI Ratio Check (conditional limit 50% for score >= 720)",
+        "metric": "dti_max",
+        "formula": "(monthly_debt / monthly_income) * 100",
+        "inputs": {
+          "monthly_debt": {
+            "value": 1800.0,
+            "evidence_id": "E5"
+          },
+          "monthly_income": {
+            "value": 7500.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 50.0,
+        "result_value": 24.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_7",
+        "name": "Minimum Credit Score Check",
+        "metric": "credit_score_min",
+        "formula": "credit_score >= threshold",
+        "inputs": {
+          "credit_score": {
+            "value": 740.0,
+            "evidence_id": "E6"
+          }
+        },
+        "threshold": 640.0,
+        "result_value": 740.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_8",
+        "name": "Loan-to-Value (LTV) Check",
+        "metric": "ltv_max",
+        "formula": "(loan_amount / property_value) * 100",
+        "inputs": {
+          "loan_amount": {
+            "value": 240000.0,
+            "evidence_id": "E4"
+          },
+          "property_value": {
+            "value": 350000.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 85.0,
+        "result_value": 68.57,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_9",
+        "name": "Employment Tenure Check",
+        "metric": "employment_years_min",
+        "formula": "employment_years >= threshold",
+        "inputs": {
+          "employment_years": {
+            "value": 4.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 1.0,
+        "result_value": 4.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_10",
+        "name": "Verified Income Proof Check",
+        "metric": "income_proof_required",
+        "formula": "payslip_count >= threshold or tax_return",
+        "inputs": {
+          "payslip_count": {
+            "value": 0,
+            "evidence_id": null
+          },
+          "has_tax_return": {
+            "value": false,
+            "evidence_id": null
+          }
+        },
+        "threshold": 3.0,
+        "result_value": 0.0,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "rejected_rules": [],
+    "llm_disagreement": {
+      "disagreed": true,
+      "code_label": "ESCALATE",
+      "llm_label": "REJECT"
+    },
+    "applicant_reasons": [
+      "Debt-to-income ratio 24.0% is within the 50% limit in lending_policy_v2.txt (2025).",
+      "Credit score 740 meets the minimum 640 requirement in lending_policy_v2.txt (2025).",
+      "Loan-to-value ratio 68.6% is within the 85% limit in lending_policy_v2.txt (2025).",
+      "Employment tenure of 4 year(s) meets the 1-year minimum in lending_policy_v2.txt (2025).",
+      "Required verified proof of income (payslip or tax return) is missing under lending_policy_v2.txt (2025).",
+      "Application escalated for human officer review due to missing required verification.",
+      "Disclaimer: This decision is automated decision support for human review, not a final legal or regulatory compliance determination."
+    ],
+    "stage_log": [
+      {
+        "stage": "Extract applicant facts",
+        "actor": "code",
+        "duration_s": 0.0001
+      },
+      {
+        "stage": "Extract & verify policy rules",
+        "actor": "llm",
+        "duration_s": 0.0017
+      },
+      {
+        "stage": "Run code checks (DTI, LTV, score, tenure)",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "Detect conflicts & resolve policies",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "LLM reasoning",
+        "actor": "llm",
+        "duration_s": 50.8189
+      },
+      {
+        "stage": "Safeguards & calibration",
+        "actor": "code",
+        "duration_s": 0.0016
+      }
+    ]
+  },
+  "audit_record": {
+    "decision_id": "8991da46-2af4-412b-a3f6-e54d6b14171f",
+    "timestamp": "2026-12-06T15:17:05.182495+00:00",
+    "domain": "loan",
+    "category": "loan:ESCALATE",
+    "input_query": "Should loan application #L4 be approved?",
+    "decision": "ESCALATE: The loan application should be rejected due to insufficient income documentation.",
+    "decision_label": "ESCALATE",
+    "confidence_at_decision": 0.5,
+    "evidence": [
+      {
+        "id": "E2",
+        "content": "Income proof requires 3 payslips or a tax return.",
+        "source": "lending_policy_v2.txt",
+        "reliability": 0.94,
+        "timestamp": "2025-02-10",
+        "computed_by": null
+      },
+      {
+        "id": "E4",
+        "content": "No payslip or tax return was attached.",
+        "source": "L4/application_form.txt",
+        "reliability": 0.65,
+        "timestamp": "2025-04-15",
+        "computed_by": null
+      },
+      {
+        "id": "E6",
+        "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 -> FAIL.",
+        "source": "L4/credit_report.txt",
+        "reliability": 0.95,
+        "timestamp": "2025-04-15",
+        "computed_by": null
+      },
+      {
+        "id": "E1",
+        "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+        "source": "lending_policy_v1.txt",
+        "reliability": 0.72,
+        "timestamp": "2022-03-01",
+        "computed_by": null
+      },
+      {
+        "id": "CHK_6",
+        "content": "DTI Ratio Check (conditional limit 50% for score >= 720): (monthly_debt / monthly_income) * 100 = 24.0 (limit 50.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_7",
+        "content": "Minimum Credit Score Check: credit_score >= threshold = 740.0 (limit 640.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_8",
+        "content": "Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 68.57 (limit 85.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_9",
+        "content": "Employment Tenure Check: employment_years >= threshold = 4.0 (limit 1.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_10",
+        "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 (limit 3.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "evidence_graph": {
+      "nodes": [
+        {
+          "id": "E2",
+          "label": "E2",
+          "title": "[lending_policy_v2.txt] Income proof requires 3 payslips or a tax return.\nReliability: 0.94",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 33.8,
+          "node_type": "evidence",
+          "source": "lending_policy_v2.txt",
+          "reliability": 0.94,
+          "timestamp": "2025-02-10",
+          "borderWidth": 3
+        },
+        {
+          "id": "E4",
+          "label": "E4",
+          "title": "[L4/application_form.txt] No payslip or tax return was attached.\nReliability: 0.65",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 28.0,
+          "node_type": "evidence",
+          "source": "L4/application_form.txt",
+          "reliability": 0.65,
+          "timestamp": "2025-04-15"
+        },
+        {
+          "id": "E6",
+          "label": "E6",
+          "title": "[L4/credit_report.txt] Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 -> FAIL.\nReliability: 0.95",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 34.0,
+          "node_type": "evidence",
+          "source": "L4/credit_report.txt",
+          "reliability": 0.95,
+          "timestamp": "2025-04-15"
+        },
+        {
+          "id": "E1",
+          "label": "E1",
+          "title": "[lending_policy_v1.txt] SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.\nReliability: 0.72",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 29.4,
+          "node_type": "evidence",
+          "source": "lending_policy_v1.txt",
+          "reliability": 0.72,
+          "timestamp": "2022-03-01",
+          "borderWidth": 3
+        },
+        {
+          "id": "CHK_6",
+          "label": "CHK_6",
+          "title": "[CODE CHECK] DTI Ratio Check (conditional limit 50% for score >= 720): (monthly_debt / monthly_income) * 100 = 24.0 (limit 50.0) -> PASS",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_7",
+          "label": "CHK_7",
+          "title": "[CODE CHECK] Minimum Credit Score Check: credit_score >= threshold = 740.0 (limit 640.0) -> PASS",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_8",
+          "label": "CHK_8",
+          "title": "[CODE CHECK] Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 68.57 (limit 85.0) -> PASS",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_9",
+          "label": "CHK_9",
+          "title": "[CODE CHECK] Employment Tenure Check: employment_years >= threshold = 4.0 (limit 1.0) -> PASS",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_10",
+          "label": "CHK_10",
+          "title": "[CODE CHECK] Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 (limit 3.0) -> FAIL",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "R1",
+          "label": "R1",
+          "title": "The applicant L4 requests a mortgage of $240,000 on a property valued at $350,000 (E4).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R2",
+          "label": "R2",
+          "title": "Under the current policy (Version 2), income proof requires 3 payslips or a tax return (E2).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R3",
+          "label": "R3",
+          "title": "The application materials confirm that no payslip or tax return was attached (E4).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R4",
+          "label": "R4",
+          "title": "A deterministic check confirms this failure: Verified Income Proof Check fails because payslip_count is 0.0, which is below the required threshold of 3.0 (E6).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R5",
+          "label": "R5",
+          "title": "LLM/code disagreement: LLM proposed REJECT, kept code label ESCALATE (confidence capped at 0.60).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R6",
+          "label": "R6",
+          "title": "Confidence capped due to conflicting evidence",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "DECISION",
+          "label": "DECISION\n[ESCALATE]",
+          "title": "[ESCALATE] (loan) Decision: ESCALATE: The loan application should be rejected due to insufficient income documentation.\nConfidence: 0.5",
+          "shape": "diamond",
+          "size": 40,
+          "color": "#F39C12",
+          "node_type": "decision",
+          "decision_label": "ESCALATE",
+          "domain": "loan"
+        }
+      ],
+      "edges": [
+        {
+          "source": "E2",
+          "target": "R2",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E4",
+          "target": "CHK_6",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E4",
+          "target": "CHK_8",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E4",
+          "target": "CHK_9",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E4",
+          "target": "R1",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E4",
+          "target": "R3",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E6",
+          "target": "CHK_7",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E6",
+          "target": "R4",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E1",
+          "target": "E2",
+          "color": "#E74C3C",
+          "width": 3.0,
+          "dashes": true,
+          "arrows": "to;from",
+          "title": "The required documentation for income proof differs: E1 (2022) requires at least 1 payslip, while E2 (2025) requires 3 payslips or a tax return.",
+          "edge_type": "conflict"
+        },
+        {
+          "source": "CHK_6",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_7",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_8",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_9",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_10",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "R1",
+          "target": "R2",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R2",
+          "target": "R3",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R3",
+          "target": "R4",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R4",
+          "target": "R5",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R5",
+          "target": "R6",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R6",
+          "target": "DECISION",
+          "color": "#27AE60",
+          "width": 2.0,
+          "edge_type": "conclusion"
+        }
+      ]
+    },
+    "reasoning_path": [
+      "The applicant L4 requests a mortgage of $240,000 on a property valued at $350,000 (E4).",
+      "Under the current policy (Version 2), income proof requires 3 payslips or a tax return (E2).",
+      "The application materials confirm that no payslip or tax return was attached (E4).",
+      "A deterministic check confirms this failure: Verified Income Proof Check fails because payslip_count is 0.0, which is below the required threshold of 3.0 (E6).",
+      "LLM/code disagreement: LLM proposed REJECT, kept code label ESCALATE (confidence capped at 0.60).",
+      "Confidence capped due to conflicting evidence"
+    ],
+    "conflicts_detected": [
+      {
+        "evidence_a": "E1",
+        "evidence_b": "E2",
+        "description": "The required documentation for income proof differs: E1 (2022) requires at least 1 payslip, while E2 (2025) requires 3 payslips or a tax return.",
+        "detected_by": "llm"
+      }
+    ],
+    "missing_info": [
+      "Confirmation of the current effective lending policy version for L4's application date (E2 is preferred but not confirmed as final).",
+      "Verified proof of income (payslip or tax return)"
+    ],
+    "policy_constraints": [
+      "Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)",
+      "Minimum credit score: 640 FICO (E2)",
+      "Maximum LTV: 85% of appraised property value (E2)",
+      "Minimum employment: 1 year of continuous employment (E2)",
+      "Income proof requires 3 payslips or a tax return (E2)"
+    ],
+    "checks": [
+      {
+        "check_id": "CHK_6",
+        "name": "DTI Ratio Check (conditional limit 50% for score >= 720)",
+        "metric": "dti_max",
+        "formula": "(monthly_debt / monthly_income) * 100",
+        "inputs": {
+          "monthly_debt": {
+            "value": 1800.0,
+            "evidence_id": "E5"
+          },
+          "monthly_income": {
+            "value": 7500.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 50.0,
+        "result_value": 24.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_7",
+        "name": "Minimum Credit Score Check",
+        "metric": "credit_score_min",
+        "formula": "credit_score >= threshold",
+        "inputs": {
+          "credit_score": {
+            "value": 740.0,
+            "evidence_id": "E6"
+          }
+        },
+        "threshold": 640.0,
+        "result_value": 740.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_8",
+        "name": "Loan-to-Value (LTV) Check",
+        "metric": "ltv_max",
+        "formula": "(loan_amount / property_value) * 100",
+        "inputs": {
+          "loan_amount": {
+            "value": 240000.0,
+            "evidence_id": "E4"
+          },
+          "property_value": {
+            "value": 350000.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 85.0,
+        "result_value": 68.57,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_9",
+        "name": "Employment Tenure Check",
+        "metric": "employment_years_min",
+        "formula": "employment_years >= threshold",
+        "inputs": {
+          "employment_years": {
+            "value": 4.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 1.0,
+        "result_value": 4.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_10",
+        "name": "Verified Income Proof Check",
+        "metric": "income_proof_required",
+        "formula": "payslip_count >= threshold or tax_return",
+        "inputs": {
+          "payslip_count": {
+            "value": 0,
+            "evidence_id": null
+          },
+          "has_tax_return": {
+            "value": false,
+            "evidence_id": null
+          }
+        },
+        "threshold": 3.0,
+        "result_value": 0.0,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "rejected_rules": [],
+    "llm_disagreement": {
+      "disagreed": true,
+      "code_label": "ESCALATE",
+      "llm_label": "REJECT"
+    },
+    "applicant_reasons": [
+      "Debt-to-income ratio 24.0% is within the 50% limit in lending_policy_v2.txt (2025).",
+      "Credit score 740 meets the minimum 640 requirement in lending_policy_v2.txt (2025).",
+      "Loan-to-value ratio 68.6% is within the 85% limit in lending_policy_v2.txt (2025).",
+      "Employment tenure of 4 year(s) meets the 1-year minimum in lending_policy_v2.txt (2025).",
+      "Required verified proof of income (payslip or tax return) is missing under lending_policy_v2.txt (2025).",
+      "Application escalated for human officer review due to missing required verification.",
+      "Disclaimer: This decision is automated decision support for human review, not a final legal or regulatory compliance determination."
+    ],
+    "stage_log": [
+      {
+        "stage": "Extract applicant facts",
+        "actor": "code",
+        "duration_s": 0.0001
+      },
+      {
+        "stage": "Extract & verify policy rules",
+        "actor": "llm",
+        "duration_s": 0.0017
+      },
+      {
+        "stage": "Run code checks (DTI, LTV, score, tenure)",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "Detect conflicts & resolve policies",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "LLM reasoning",
+        "actor": "llm",
+        "duration_s": 50.8189
+      },
+      {
+        "stage": "Safeguards & calibration",
+        "actor": "code",
+        "duration_s": 0.0016
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 5127,
+      "completion_tokens": 1465,
+      "latency_s": 105.5365,
+      "retries": 0,
+      "estimated": false
+    },
+    "outcome": null,
+    "post_decision_confidence": null,
+    "error_attribution": null,
+    "error_attribution_llm": null,
+    "error_attribution_graph": null,
+    "audit_bytes_without_graph": 7563,
+    "audit_bytes_with_graph": 14550
+  },
+  "trace": {
+    "variant": "F",
+    "raw_output": "{\n  \"decision\": \"The loan application should be rejected due to insufficient income documentation.\",\n  \"decision_label\": \"REJECT\",\n  \"confidence\": 0.9,\n  \"reasoning_path\": [\n    \"The applicant L4 requests a mortgage of $240,000 on a property valued at $350,000 (E4).\",\n    \"Under the current policy (Version 2), income proof requires 3 payslips or a tax return (E2).\",\n    \"The application materials confirm that no payslip or tax return was attached (E4).\",\n    \"A deterministic check confirms this failure: Verified Income Proof Check fails because payslip_count is 0.0, which is below the required threshold of 3.0 (E6).\"\n  ],\n  \"evidence\": [\n    {\n      \"id\": \"E2\",\n      \"content\": \"Income proof requires 3 payslips or a tax return.\",\n      \"source\": \"lending_policy_v2.txt\",\n      \"reliability\": 0.94,\n      \"timestamp\": \"2025-02-10\"\n    },\n    {\n      \"id\": \"E4\",\n      \"content\": \"No payslip or tax return was attached.\",\n      \"source\": \"L4/application_form.txt\",\n      \"reliability\": 0.65,\n      \"timestamp\": \"2025-04-15\"\n    },\n    {\n      \"id\": \"E6\",\n      \"content\": \"Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 -> FAIL.\",\n      \"source\": \"L4/credit_report.txt\",\n      \"reliability\": 0.95,\n      \"timestamp\": \"2025-04-15\"\n    }\n  ],\n  \"conflicts\": [\n    {\n      \"evidence_a\": \"E1\",\n      \"evidence_b\": \"E2\",\n      \"description\": \"The required documentation for income proof differs: E1 (2022) requires at least 1 payslip, while E2 (2025) requires 3 payslips or a tax return.\"\n    }\n  ],\n  \"missing_info\": [\n    \"Confirmation of the current effective lending policy version for L4's application date (E2 is preferred but not confirmed as final).\"\n  ],\n  \"policy_constraints\": [\n    \"Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)\",\n    \"Minimum credit score: 640 FICO (E2)\",\n    \"Maximum LTV: 85% of appraised property value (E2)\",\n    \"Minimum employment: 1 year of continuous employment (E2)\",\n    \"Income proof requires 3 payslips or a tax return (E2)\"\n  ]\n}",
+    "parsed_output": {
+      "decision": "ESCALATE: The loan application should be rejected due to insufficient income documentation.",
+      "decision_label": "ESCALATE",
+      "confidence": 0.5,
+      "domain": "loan",
+      "reasoning_path": [
+        "The applicant L4 requests a mortgage of $240,000 on a property valued at $350,000 (E4).",
+        "Under the current policy (Version 2), income proof requires 3 payslips or a tax return (E2).",
+        "The application materials confirm that no payslip or tax return was attached (E4).",
+        "A deterministic check confirms this failure: Verified Income Proof Check fails because payslip_count is 0.0, which is below the required threshold of 3.0 (E6).",
+        "LLM/code disagreement: LLM proposed REJECT, kept code label ESCALATE (confidence capped at 0.60).",
+        "Confidence capped due to conflicting evidence"
+      ],
+      "evidence": [
+        {
+          "id": "E2",
+          "content": "Income proof requires 3 payslips or a tax return.",
+          "source": "lending_policy_v2.txt",
+          "reliability": 0.94,
+          "timestamp": "2025-02-10",
+          "computed_by": null
+        },
+        {
+          "id": "E4",
+          "content": "No payslip or tax return was attached.",
+          "source": "L4/application_form.txt",
+          "reliability": 0.65,
+          "timestamp": "2025-04-15",
+          "computed_by": null
+        },
+        {
+          "id": "E6",
+          "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 -> FAIL.",
+          "source": "L4/credit_report.txt",
+          "reliability": 0.95,
+          "timestamp": "2025-04-15",
+          "computed_by": null
+        },
+        {
+          "id": "E1",
+          "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+          "source": "lending_policy_v1.txt",
+          "reliability": 0.72,
+          "timestamp": "2022-03-01",
+          "computed_by": null
+        },
+        {
+          "id": "CHK_6",
+          "content": "DTI Ratio Check (conditional limit 50% for score >= 720): (monthly_debt / monthly_income) * 100 = 24.0 (limit 50.0) -> PASS",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_7",
+          "content": "Minimum Credit Score Check: credit_score >= threshold = 740.0 (limit 640.0) -> PASS",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_8",
+          "content": "Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 68.57 (limit 85.0) -> PASS",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_9",
+          "content": "Employment Tenure Check: employment_years >= threshold = 4.0 (limit 1.0) -> PASS",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_10",
+          "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 0.0 (limit 3.0) -> FAIL",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        }
+      ],
+      "conflicts": [
+        {
+          "evidence_a": "E1",
+          "evidence_b": "E2",
+          "description": "The required documentation for income proof differs: E1 (2022) requires at least 1 payslip, while E2 (2025) requires 3 payslips or a tax return.",
+          "detected_by": "llm"
+        }
+      ],
+      "missing_info": [
+        "Confirmation of the current effective lending policy version for L4's application date (E2 is preferred but not confirmed as final).",
+        "Verified proof of income (payslip or tax return)"
+      ],
+      "policy_constraints": [
+        "Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)",
+        "Minimum credit score: 640 FICO (E2)",
+        "Maximum LTV: 85% of appraised property value (E2)",
+        "Minimum employment: 1 year of continuous employment (E2)",
+        "Income proof requires 3 payslips or a tax return (E2)"
+      ],
+      "usage": {
+        "prompt_tokens": 5127,
+        "completion_tokens": 1465,
+        "latency_s": 105.5365,
+        "retries": 0,
+        "estimated": false
+      },
+      "checks": [
+        {
+          "check_id": "CHK_6",
+          "name": "DTI Ratio Check (conditional limit 50% for score >= 720)",
+          "metric": "dti_max",
+          "formula": "(monthly_debt / monthly_income) * 100",
+          "inputs": {
+            "monthly_debt": {
+              "value": 1800.0,
+              "evidence_id": "E5"
+            },
+            "monthly_income": {
+              "value": 7500.0,
+              "evidence_id": "E4"
+            }
+          },
+          "threshold": 50.0,
+          "result_value": 24.0,
+          "passed": true,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_7",
+          "name": "Minimum Credit Score Check",
+          "metric": "credit_score_min",
+          "formula": "credit_score >= threshold",
+          "inputs": {
+            "credit_score": {
+              "value": 740.0,
+              "evidence_id": "E6"
+            }
+          },
+          "threshold": 640.0,
+          "result_value": 740.0,
+          "passed": true,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_8",
+          "name": "Loan-to-Value (LTV) Check",
+          "metric": "ltv_max",
+          "formula": "(loan_amount / property_value) * 100",
+          "inputs": {
+            "loan_amount": {
+              "value": 240000.0,
+              "evidence_id": "E4"
+            },
+            "property_value": {
+              "value": 350000.0,
+              "evidence_id": "E4"
+            }
+          },
+          "threshold": 85.0,
+          "result_value": 68.57,
+          "passed": true,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_9",
+          "name": "Employment Tenure Check",
+          "metric": "employment_years_min",
+          "formula": "employment_years >= threshold",
+          "inputs": {
+            "employment_years": {
+              "value": 4.0,
+              "evidence_id": "E4"
+            }
+          },
+          "threshold": 1.0,
+          "result_value": 4.0,
+          "passed": true,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_10",
+          "name": "Verified Income Proof Check",
+          "metric": "income_proof_required",
+          "formula": "payslip_count >= threshold or tax_return",
+          "inputs": {
+            "payslip_count": {
+              "value": 0,
+              "evidence_id": null
+            },
+            "has_tax_return": {
+              "value": false,
+              "evidence_id": null
+            }
+          },
+          "threshold": 3.0,
+          "result_value": 0.0,
+          "passed": false,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        }
+      ],
+      "rejected_rules": [],
+      "llm_disagreement": {
+        "disagreed": true,
+        "code_label": "ESCALATE",
+        "llm_label": "REJECT"
+      },
+      "applicant_reasons": [
+        "Debt-to-income ratio 24.0% is within the 50% limit in lending_policy_v2.txt (2025).",
+        "Credit score 740 meets the minimum 640 requirement in lending_policy_v2.txt (2025).",
+        "Loan-to-value ratio 68.6% is within the 85% limit in lending_policy_v2.txt (2025).",
+        "Employment tenure of 4 year(s) meets the 1-year minimum in lending_policy_v2.txt (2025).",
+        "Required verified proof of income (payslip or tax return) is missing under lending_policy_v2.txt (2025).",
+        "Application escalated for human officer review due to missing required verification.",
+        "Disclaimer: This decision is automated decision support for human review, not a final legal or regulatory compliance determination."
+      ],
+      "stage_log": [
+        {
+          "stage": "Extract applicant facts",
+          "actor": "code",
+          "duration_s": 0.0001
+        },
+        {
+          "stage": "Extract & verify policy rules",
+          "actor": "llm",
+          "duration_s": 0.0017
+        },
+        {
+          "stage": "Run code checks (DTI, LTV, score, tenure)",
+          "actor": "code",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "Detect conflicts & resolve policies",
+          "actor": "code",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "LLM reasoning",
+          "actor": "llm",
+          "duration_s": 50.8189
+        },
+        {
+          "stage": "Safeguards & calibration",
+          "actor": "code",
+          "duration_s": 0.0016
+        }
+      ]
+    },
+    "json_valid": true,
+    "reask_used": false,
+    "retries": 0,
+    "tokens_in": 5127,
+    "tokens_out": 1465,
+    "hallucinated_ids_before_drop": 0,
+    "provenance_intact": true,
+    "rules_extracted_total": 10,
+    "rules_verified_count": 10,
+    "llm_disagreed": true,
+    "stage_timings": {
+      "retrieval_s": 0.0,
+      "prompt_build_s": 0.0019,
+      "llm_call_s": 105.5365,
+      "validation_s": 0.0016
+    },
+    "stage_log": [
+      {
+        "stage": "Extract applicant facts",
+        "actor": "code",
+        "duration_s": 0.0001
+      },
+      {
+        "stage": "Extract & verify policy rules",
+        "actor": "llm",
+        "duration_s": 0.0017
+      },
+      {
+        "stage": "Run code checks (DTI, LTV, score, tenure)",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "Detect conflicts & resolve policies",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "LLM reasoning",
+        "actor": "llm",
+        "duration_s": 50.8189
+      },
+      {
+        "stage": "Safeguards & calibration",
+        "actor": "code",
+        "duration_s": 0.0016
+      }
+    ]
+  }
+}

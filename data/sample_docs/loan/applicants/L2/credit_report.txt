@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L2
+document_type: credit_report
+Date: 2025-04-12
+credit_score: 710
+monthly_debt: 2100
+
+Credit bureau report shows FICO score is 710 with $2,100 total monthly debt obligations.

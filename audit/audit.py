@@ -54,9 +54,9 @@ def _serialize_graph(graph: nx.DiGraph) -> Dict[str, List[Dict[str, Any]]]:
 def build_audit_record(
     query: str, decision: DecisionOutput, graph: nx.DiGraph
 ) -> Dict[str, Any]:
-    """Construct a complete, JSON-serializable audit record for a decision."""
+    """Construct a complete, JSON-serializable audit record with graph size accounting."""
     category = f"{decision.domain}:{decision.decision_label}"
-    return {
+    record: Dict[str, Any] = {
         "decision_id": str(uuid.uuid4()),
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "domain": decision.domain,
@@ -71,6 +71,11 @@ def build_audit_record(
         "conflicts_detected": [c.model_dump() for c in decision.conflicts],
         "missing_info": list(decision.missing_info),
         "policy_constraints": list(decision.policy_constraints),
+        "checks": _json_safe(decision.checks),
+        "rejected_rules": _json_safe(decision.rejected_rules),
+        "llm_disagreement": _json_safe(decision.llm_disagreement),
+        "applicant_reasons": list(decision.applicant_reasons),
+        "stage_log": _json_safe(decision.stage_log),
         "usage": _json_safe(decision.usage),
         "outcome": None,
         "post_decision_confidence": None,
@@ -78,6 +83,13 @@ def build_audit_record(
         "error_attribution_llm": None,
         "error_attribution_graph": None,
     }
+
+    no_graph = {k: v for k, v in record.items() if k != "evidence_graph"}
+    bytes_without_graph = len(json.dumps(no_graph, ensure_ascii=False).encode("utf-8"))
+    bytes_with_graph = len(json.dumps(record, ensure_ascii=False).encode("utf-8"))
+    record["audit_bytes_without_graph"] = bytes_without_graph
+    record["audit_bytes_with_graph"] = bytes_with_graph
+    return record
 
 
 def append_audit_record(

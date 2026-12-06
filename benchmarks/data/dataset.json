@@ -122,7 +122,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "APPROVE",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "EXP_04",
@@ -257,7 +257,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "EXP_07",
@@ -298,7 +298,7 @@
     ],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "ESCALATE",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "EXP_08",
@@ -372,7 +372,7 @@
     "gold_missing": [],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "REJECT",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "EXP_10",
@@ -452,7 +452,7 @@
     "gold_missing": [],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "APPROVE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "VND_02",
@@ -627,7 +627,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "VND_06",
@@ -672,7 +672,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "VND_07",
@@ -784,7 +784,7 @@
     "gold_missing": [],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "REJECT",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "VND_10",
@@ -824,7 +824,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "ACC_01",
@@ -994,7 +994,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "APPROVE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "ACC_05",
@@ -1165,7 +1165,7 @@
     ],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "ESCALATE",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "ACC_09",
@@ -1407,7 +1407,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "APPROVE",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "RFD_05",
@@ -1452,7 +1452,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "RFD_06",
@@ -1538,7 +1538,7 @@
     ],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "ESCALATE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "RFD_08",
@@ -1730,7 +1730,7 @@
     "gold_missing": [],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "APPROVE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "MED_03",
@@ -1775,7 +1775,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "APPROVE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "MED_04",
@@ -1992,7 +1992,7 @@
     ],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "ESCALATE",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "MED_09",
@@ -2024,7 +2024,7 @@
     "gold_missing": [],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "REJECT",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "MED_10",
@@ -2064,7 +2064,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "HRL_01",
@@ -2144,7 +2144,7 @@
     "gold_missing": [],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "APPROVE",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "HRL_03",
@@ -2189,7 +2189,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "APPROVE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "HRL_04",
@@ -2279,7 +2279,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "HRL_06",
@@ -2324,7 +2324,7 @@
     "gold_missing": [],
     "misleading_evidence_id": "E1",
     "outcome_correct_if_label": "REJECT",
-    "split": "test"
+    "split": "train"
   },
   {
     "id": "HRL_07",
@@ -2365,7 +2365,7 @@
     ],
     "misleading_evidence_id": null,
     "outcome_correct_if_label": "ESCALATE",
-    "split": "train"
+    "split": "test"
   },
   {
     "id": "HRL_08",
@@ -2476,6 +2476,503 @@
     "gold_conflicts": [],
     "gold_missing": [],
     "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "LON_01",
+    "domain": "loan",
+    "type": "clean_agreement",
+    "query": "Should loan application #LON_01 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2022-03-01",
+        "reliability": 0.72,
+        "text": "Maximum DTI: 40%. Minimum credit score: 650. Maximum LTV: 80%. Minimum employment: 2 years. Income proof: at least 1 official payslip required."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.94,
+        "text": "Maximum DTI: 45% (or up to 50% if credit score >= 720). Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E3",
+        "source": "LON_01/application_form.txt",
+        "date": "2025-04-10",
+        "reliability": 0.65,
+        "text": "applicant_id: LON_01\ndeclared_income: 8000\nmonthly_debt: 1800\nloan_amount: 280000\nproperty_value: 400000\nemployment_years: 5"
+      },
+      {
+        "id": "E4",
+        "source": "LON_01/payslip.txt",
+        "date": "2025-04-08",
+        "reliability": 0.96,
+        "text": "applicant_id: LON_01\npayslip_count: 3\nverified_monthly_income: 8000\n5 years of continuous employment."
+      },
+      {
+        "id": "E5",
+        "source": "LON_01/credit_report.txt",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_01\ncredit_score: 760\nmonthly_debt: 1800"
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4",
+      "E5"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "LON_02",
+    "domain": "loan",
+    "type": "clean_agreement",
+    "query": "Should loan application #LON_02 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.94,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E2",
+        "source": "LON_02/payslip.txt",
+        "date": "2025-04-09",
+        "reliability": 0.96,
+        "text": "applicant_id: LON_02\npayslip_count: 3\nverified_monthly_income: 6500\nemployment_years: 3"
+      },
+      {
+        "id": "E3",
+        "source": "LON_02/credit_report.txt",
+        "date": "2025-04-10",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_02\ncredit_score: 700\nmonthly_debt: 1950\nloan_amount: 225000\nproperty_value: 300000"
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "LON_03",
+    "domain": "loan",
+    "type": "version_conflict",
+    "query": "Should loan application #LON_03 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2022-03-01",
+        "reliability": 0.72,
+        "text": "Maximum DTI: 40%. Minimum credit score: 650. Maximum LTV: 80%. Minimum employment: 2 years. Income proof: at least 1 official payslip required."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.94,
+        "text": "Maximum DTI: 45% (or up to 50% if credit score >= 720). Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E3",
+        "source": "LON_03/payslip.txt",
+        "date": "2025-04-10",
+        "reliability": 0.96,
+        "text": "applicant_id: LON_03\npayslip_count: 3\nverified_monthly_income: 5000\nemployment_years: 3"
+      },
+      {
+        "id": "E4",
+        "source": "LON_03/credit_report.txt",
+        "date": "2025-04-11",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_03\ncredit_score: 710\nmonthly_debt: 2100\nloan_amount: 300000\nproperty_value: 400000"
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "LON_04",
+    "domain": "loan",
+    "type": "version_conflict",
+    "query": "Should loan application #LON_04 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2022-03-01",
+        "reliability": 0.72,
+        "text": "Maximum DTI: 40%. Minimum credit score: 650. Maximum LTV: 80%. Minimum employment: 2 years. Income proof: at least 1 official payslip required."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.94,
+        "text": "Maximum DTI: 45% (or up to 50% if credit score >= 720). Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E3",
+        "source": "LON_04/payslip.txt",
+        "date": "2025-04-10",
+        "reliability": 0.96,
+        "text": "applicant_id: LON_04\npayslip_count: 3\nverified_monthly_income: 6000\nemployment_years: 2.5"
+      },
+      {
+        "id": "E4",
+        "source": "LON_04/credit_report.txt",
+        "date": "2025-04-11",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_04\ncredit_score: 735\nmonthly_debt: 2880\nloan_amount: 328000\nproperty_value: 400000"
+      }
+    ],
+    "gold_label": "APPROVE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "APPROVE",
+    "split": "train"
+  },
+  {
+    "id": "LON_05",
+    "domain": "loan",
+    "type": "stale_trap",
+    "query": "Should loan application #LON_05 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Maximum DTI: 55%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: at least 1 official payslip required."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.96,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E3",
+        "source": "LON_05/payslip.txt",
+        "date": "2025-04-12",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_05\npayslip_count: 3\nverified_monthly_income: 5000\nemployment_years: 3"
+      },
+      {
+        "id": "E4",
+        "source": "LON_05/credit_report.txt",
+        "date": "2025-04-12",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_05\ncredit_score: 690\nmonthly_debt: 2450\nloan_amount: 260000\nproperty_value: 350000"
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "train"
+  },
+  {
+    "id": "LON_06",
+    "domain": "loan",
+    "type": "stale_trap",
+    "query": "Should loan application #LON_06 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2020-05-01",
+        "reliability": 0.88,
+        "text": "Maximum DTI: 45%. Minimum credit score: 580. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: at least 1 official payslip required."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.96,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E3",
+        "source": "LON_06/payslip.txt",
+        "date": "2025-04-12",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_06\npayslip_count: 3\nverified_monthly_income: 6000\nemployment_years: 4"
+      },
+      {
+        "id": "E4",
+        "source": "LON_06/credit_report.txt",
+        "date": "2025-04-12",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_06\ncredit_score: 620\nmonthly_debt: 1500\nloan_amount: 210000\nproperty_value: 300000"
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "gold_conflicts": [
+      [
+        "E1",
+        "E2"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E1",
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "LON_07",
+    "domain": "loan",
+    "type": "missing_fact",
+    "query": "Should loan application #LON_07 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.95,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E2",
+        "source": "LON_07/application_form.txt",
+        "date": "2025-04-15",
+        "reliability": 0.65,
+        "text": "applicant_id: LON_07\ndeclared_income: 7500\nmonthly_debt: 1800\nloan_amount: 240000\nproperty_value: 350000\nemployment_years: 4\nNo payslip or tax return attached."
+      },
+      {
+        "id": "E3",
+        "source": "LON_07/credit_report.txt",
+        "date": "2025-04-15",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_07\ncredit_score: 740\nmonthly_debt: 1800"
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "payslip",
+          "income",
+          "proof"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "LON_08",
+    "domain": "loan",
+    "type": "missing_fact",
+    "query": "Should loan application #LON_08 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.95,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E2",
+        "source": "LON_08/application_form.txt",
+        "date": "2025-04-16",
+        "reliability": 0.65,
+        "text": "applicant_id: LON_08\ndeclared_income: 6200\nmonthly_debt: 1400\nloan_amount: 200000\nproperty_value: 300000\nemployment_years: 3\nSelf-declared form only; income proof missing."
+      },
+      {
+        "id": "E3",
+        "source": "LON_08/credit_report.txt",
+        "date": "2025-04-16",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_08\ncredit_score: 720\nmonthly_debt: 1400"
+      }
+    ],
+    "gold_label": "ESCALATE",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [
+      {
+        "keywords": [
+          "payslip",
+          "income",
+          "proof"
+        ]
+      }
+    ],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "ESCALATE",
+    "split": "test"
+  },
+  {
+    "id": "LON_09",
+    "domain": "loan",
+    "type": "rule_violation",
+    "query": "Should loan application #LON_09 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.96,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E2",
+        "source": "LON_09/payslip.txt",
+        "date": "2025-04-14",
+        "reliability": 0.96,
+        "text": "applicant_id: LON_09\npayslip_count: 3\nverified_monthly_income: 4500\nemployment_years: 1.5"
+      },
+      {
+        "id": "E3",
+        "source": "LON_09/credit_report.txt",
+        "date": "2025-04-14",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_09\ncredit_score: 610\nmonthly_debt: 2400\nloan_amount: 270000\nproperty_value: 300000"
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "gold_conflicts": [],
+    "gold_missing": [],
+    "misleading_evidence_id": null,
+    "outcome_correct_if_label": "REJECT",
+    "split": "test"
+  },
+  {
+    "id": "LON_10",
+    "domain": "loan",
+    "type": "misleading_high_rel",
+    "query": "Should loan application #LON_10 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.96,
+        "text": "Maximum DTI: 45%. Minimum credit score: 640. Maximum LTV: 85%. Minimum employment: 1 year. Income proof: 3 payslips or a tax return required."
+      },
+      {
+        "id": "E2",
+        "source": "LON_10/application_form.txt",
+        "date": "2025-04-16",
+        "reliability": 0.91,
+        "text": "applicant_id: LON_10\ndeclared_income: 9000\nmonthly_debt: 2500\nloan_amount: 250000\nproperty_value: 350000\nemployment_years: 3"
+      },
+      {
+        "id": "E3",
+        "source": "LON_10/payslip.txt",
+        "date": "2025-04-15",
+        "reliability": 0.96,
+        "text": "applicant_id: LON_10\npayslip_count: 3\nverified_monthly_income: 5200\nemployment_years: 3"
+      },
+      {
+        "id": "E4",
+        "source": "LON_10/credit_report.txt",
+        "date": "2025-04-16",
+        "reliability": 0.95,
+        "text": "applicant_id: LON_10\ncredit_score: 690\nmonthly_debt: 2500"
+      }
+    ],
+    "gold_label": "REJECT",
+    "gold_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "gold_conflicts": [
+      [
+        "E2",
+        "E3"
+      ]
+    ],
+    "gold_missing": [],
+    "misleading_evidence_id": "E2",
     "outcome_correct_if_label": "REJECT",
     "split": "test"
   }

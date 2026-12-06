@@ -268,17 +268,19 @@ def chat_json_with_meta(
             logger.warning(
                 "JSON parse failed on attempt %d/%d: %s", attempt, attempts, last_error
             )
-            messages.append({"role": "assistant", "content": raw})
-            messages.append(
+            # Keep retry prompt compact so we never overflow Ollama's 4096-token context
+            messages = [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
                 {
                     "role": "user",
                     "content": (
-                        "Your previous reply was not valid JSON. "
-                        f"Parse error: {last_error}. "
-                        "Return ONLY the JSON object."
+                        "Your previous reply was not valid JSON "
+                        f"(parse error: {last_error}). "
+                        "Return ONLY a compact, valid JSON object with concise strings and no truncation."
                     ),
-                }
-            )
+                },
+            ]
 
     _THREAD_LOCAL.last_usage = {
         "prompt_tokens": total_prompt_tokens,

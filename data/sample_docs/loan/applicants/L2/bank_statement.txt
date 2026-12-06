@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L2
+document_type: bank_statement
+Date: 2025-04-11
+verified_monthly_income: 5000
+monthly_debt: 2100
+
+Bank statement confirms $5,000/month net payroll inflows and $2,100/month recurring debt service.

@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L5
+document_type: payslip
+Date: 2025-04-15
+payslip_count: 3
+verified_monthly_income: 5200
+
+Verified 3-month consolidated payslip packet confirms gross monthly pay is $5,200 with 3 years of continuous employment.

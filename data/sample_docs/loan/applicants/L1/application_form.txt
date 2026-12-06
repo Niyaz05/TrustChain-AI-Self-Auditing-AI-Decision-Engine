@@ -1,0 +1,11 @@
+SYNTHETIC DEMO DATA
+applicant_id: L1
+document_type: application_form
+Date: 2025-04-10
+declared_income: 8000
+monthly_debt: 1800
+loan_amount: 280000
+property_value: 400000
+employment_years: 5
+
+Applicant L1 requests a $280,000 residential mortgage on a property appraised at $400,000 and declares $8,000 monthly income with $1,800 existing monthly debt obligations.

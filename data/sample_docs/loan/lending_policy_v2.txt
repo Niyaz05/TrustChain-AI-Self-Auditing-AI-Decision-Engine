@@ -1,0 +1,12 @@
+SYNTHETIC DEMO DATA
+Title: Consumer Mortgage & Personal Lending Policy (Version 2)
+Effective: 2025-02-10
+
+1. Updated Underwriting Thresholds
+- Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720).
+- Minimum credit score: 640 FICO.
+- Maximum LTV: 85% of appraised property value.
+- Minimum employment: 1 year of continuous employment.
+
+2. Documentation
+- Income proof: 3 payslips or a tax return required for income verification.

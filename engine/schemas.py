@@ -1,4 +1,4 @@
-"""Pydantic v2 data schemas for TrustChain AI decisions, evidence, and usage."""
+"""Pydantic v2 data schemas for TrustChain AI decisions, evidence, hybrid checks, and usage."""
 
 from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
@@ -19,6 +19,9 @@ class EvidenceItem(BaseModel):
     timestamp: Optional[str] = Field(
         default=None, description="Optional publication or effective date string."
     )
+    computed_by: Optional[str] = Field(
+        default=None, description="Originating layer, e.g. 'code' for rules_engine."
+    )
 
 
 class Conflict(BaseModel):
@@ -27,6 +30,9 @@ class Conflict(BaseModel):
     evidence_a: str = Field(..., description="ID of the first conflicting evidence item.")
     evidence_b: str = Field(..., description="ID of the second conflicting evidence item.")
     description: str = Field(..., description="Explanation of how the two items conflict.")
+    detected_by: str = Field(
+        default="llm", description="Whether conflict was detected by 'code' or 'llm'."
+    )
 
 
 class DecisionOutput(BaseModel):
@@ -67,6 +73,26 @@ class DecisionOutput(BaseModel):
     usage: Dict[str, Any] = Field(
         default_factory=dict,
         description="LLM token usage, latency, retry count, and estimation flag.",
+    )
+    checks: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="Deterministic code-computed rule check results.",
+    )
+    rejected_rules: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="LLM-extracted rules rejected by quote/value verification.",
+    )
+    llm_disagreement: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Present when LLM label disagrees with deterministic code label.",
+    )
+    applicant_reasons: List[str] = Field(
+        default_factory=list,
+        description="Plain-language template reasons for applicants/reviewers.",
+    )
+    stage_log: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="Execution trace showing each stage's actor ('code' or 'llm') and duration.",
     )
 
     @field_validator("decision_label", mode="before")

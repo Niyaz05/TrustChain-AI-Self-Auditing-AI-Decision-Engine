@@ -1,0 +1,11 @@
+SYNTHETIC DEMO DATA
+applicant_id: L3
+document_type: application_form
+Date: 2025-04-14
+declared_income: 4500
+monthly_debt: 2400
+loan_amount: 270000
+property_value: 300000
+employment_years: 1.5
+
+Applicant L3 requests a $270,000 loan on a $300,000 property and declares $4,500 monthly income with $2,400 monthly debt obligations.

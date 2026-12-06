@@ -1,0 +1,11 @@
+SYNTHETIC DEMO DATA
+applicant_id: L5
+document_type: application_form
+Date: 2025-04-16
+declared_income: 9000
+monthly_debt: 2500
+loan_amount: 250000
+property_value: 350000
+employment_years: 3
+
+Applicant L5 requests a $250,000 mortgage on a $350,000 property and self-declares $9,000 monthly income with $2,500 monthly debt obligations.

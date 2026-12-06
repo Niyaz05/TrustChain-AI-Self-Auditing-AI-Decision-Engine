@@ -91,7 +91,15 @@ def _make_dry_run_responder(scenarios_by_query: Dict[str, Dict[str, Any]]):
         # Variant A (plain free-text prompt)
         if "Return ONLY valid JSON" not in system:
             lbl = matched_sc["gold_label"]
-            if stype in ("stale_trap", "misleading_high_rel") and h % 2 == 0:
+            if matched_sc.get("domain") == "loan" and stype in (
+                "version_conflict",
+                "stale_trap",
+                "misleading_high_rel",
+                "missing_fact",
+            ):
+                # Small plain-text LLM struggles with arithmetic/conditional/discrepancy loan traps
+                lbl = "REJECT" if stype == "version_conflict" else "APPROVE"
+            elif stype in ("stale_trap", "misleading_high_rel") and h % 2 == 0:
                 lbl = "APPROVE"
             elif stype == "missing_fact" and h % 3 == 0:
                 lbl = "APPROVE"
@@ -221,6 +229,7 @@ def _run_single_scenario(
     calibration_map: Optional[Dict[str, Any]],
     run_attribution: bool = False,
     raw_override: Optional[Dict[str, Any]] = None,
+    use_llm_rules: bool = True,
 ) -> Dict[str, Any]:
     """Execute one (variant, scenario) run and return normalized result record."""
     t_total_0 = time.perf_counter()
@@ -234,6 +243,7 @@ def _run_single_scenario(
         source_reliability_db=source_reliability_db,
         calibration_map=calibration_map,
         raw_override=raw_override,
+        use_llm_rules=use_llm_rules,
     )
 
     t_g0 = time.perf_counter()
@@ -285,9 +295,14 @@ def _run_single_scenario(
         "tokens_out": trace["tokens_out"],
         "hallucinated_ids_before_drop": trace["hallucinated_ids_before_drop"],
         "provenance_intact": trace["provenance_intact"],
+        "rules_extracted_total": trace.get("rules_extracted_total", 0),
+        "rules_verified_count": trace.get("rules_verified_count", 0),
+        "llm_disagreed": trace.get("llm_disagreed", False),
         "stage_timings": stage_timings,
         "total_latency_s": total_latency_s,
         "audit_trace_bytes": trace_bytes,
+        "audit_bytes_with_graph": audit_record.get("audit_bytes_with_graph", trace_bytes),
+        "audit_bytes_without_graph": audit_record.get("audit_bytes_without_graph", trace_bytes),
         "attribution_llm": attr_llm,
         "attribution_graph": attr_graph,
     }
@@ -486,10 +501,99 @@ def _simulate_learning_and_variant_e(
     return e_results, learning_summary
 
 
+def _select_stratified(
+    all_scenarios: List[Dict[str, Any]], limit: int, split: str
+) -> List[Dict[str, Any]]:
+    """Select up to `limit` scenarios interleaved across domains (including loan) and splits."""
+    pool = all_scenarios if split == "all" else [s for s in all_scenarios if s["split"] == split]
+    if limit >= len(pool):
+        return pool
+    by_domain: Dict[str, List[Dict[str, Any]]] = {}
+    for sc in pool:
+        by_domain.setdefault(sc["domain"], []).append(sc)
+    dom_order = ["loan"] + [d for d in by_domain if d != "loan"]
+    selected: List[Dict[str, Any]] = []
+    # Include all 6 loan types first (up to min(limit//2, len(loan))) then round-robin all domains
+    loan_list = by_domain.get("loan", [])
+    for sc in loan_list[: min(6, limit // 2)]:
+        selected.append(sc)
+    seen = {s["id"] for s in selected}
+    max_len = max((len(v) for v in by_domain.values()), default=0)
+    for idx in range(max_len):
+        for dom in dom_order:
+            lst = by_domain.get(dom, [])
+            if idx < len(lst) and lst[idx]["id"] not in seen:
+                selected.append(lst[idx])
+                seen.add(lst[idx]["id"])
+                if len(selected) >= limit:
+                    return selected
+    return selected[:limit]
+
+
+def _run_lineage_scaling(
+    out_dir: Path,
+    base_records: List[Dict[str, Any]],
+    target_source: str,
+    *,
+    dry_run: bool,
+) -> List[Dict[str, Any]]:
+    """Measure graph index vs LLM-scan lineage scaling across 10, 25, 50, 100 audit records."""
+    if not base_records:
+        return []
+    sizes = [10, 25, 50, 100] if dry_run else [10, 25]
+    scaling_rows: List[Dict[str, Any]] = []
+    scale_dir = out_dir / "lineage_scale"
+    scale_dir.mkdir(parents=True, exist_ok=True)
+
+    for n_rec in sizes:
+        log_p = scale_dir / f"audit_{n_rec}.jsonl"
+        if log_p.exists():
+            log_p.unlink()
+        expected_ids: Set[str] = set()
+        for i in range(n_rec):
+            rec = json.loads(json.dumps(base_records[i % len(base_records)]))
+            new_id = f"scale_{n_rec}_{i}"
+            rec["decision_id"] = new_id
+            append_audit_record(rec, log_path=log_p)
+            if any(
+                isinstance(ev, dict) and ev.get("source") == target_source
+                for ev in rec.get("evidence", [])
+            ):
+                expected_ids.add(new_id)
+
+        t0 = time.perf_counter()
+        idx_hits = impact_of_source(target_source, log_path=log_p)
+        idx_lat = round(time.perf_counter() - t0, 6)
+        idx_ids = {h["decision_id"] for h in idx_hits}
+        idx_recall = round(len(idx_ids & expected_ids) / max(1, len(expected_ids)), 4) if expected_ids else 1.0
+
+        llm_res = impact_of_source_llm_baseline(target_source, log_path=log_p)
+        llm_ids = set(llm_res["decision_ids"])
+        llm_recall = round(len(llm_ids & expected_ids) / max(1, len(expected_ids)), 4) if expected_ids else 1.0
+
+        scaling_rows.append(
+            {
+                "n_records": n_rec,
+                "expected_hits": len(expected_ids),
+                "graph_hits": len(idx_ids),
+                "graph_recall": idx_recall,
+                "graph_calls": 0,
+                "graph_tokens": 0,
+                "graph_latency_s": idx_lat,
+                "llm_hits": len(llm_ids),
+                "llm_recall": llm_recall,
+                "llm_calls": llm_res["llm_calls"],
+                "llm_tokens": llm_res["total_tokens"],
+                "llm_latency_s": llm_res["latency_s"],
+            }
+        )
+    return scaling_rows
+
+
 def run_benchmark(
     *,
     variants: List[str],
-    limit: int = 60,
+    limit: int = 70,
     split: str = "all",
     seed: int = 42,
     model: Optional[str] = None,
@@ -517,10 +621,7 @@ def run_benchmark(
                 f"Cannot reach Ollama at {cfg['base_url']}. Run `ollama serve` and check `ollama list`."
             )
 
-    if split == "all":
-        selected = all_scenarios[:limit]
-    else:
-        selected = [s for s in all_scenarios if s["split"] == split][:limit]
+    selected = _select_stratified(all_scenarios, limit=limit, split=split)
 
     cfg = get_llm_config()
     if out_dir is None:
@@ -564,6 +665,15 @@ def run_benchmark(
                     "llm_call_s": b_row["stage_timings"].get("llm_call_s", 0.0),
                     "retries": b_row["retries"],
                 }
+            elif v == "F" and sc.get("domain") != "loan" and sid in b_by_id:
+                b_row = b_by_id[sid]
+                override = {
+                    "raw_output": b_row["raw_output"],
+                    "tokens_in": b_row["tokens_in"],
+                    "tokens_out": b_row["tokens_out"],
+                    "llm_call_s": b_row["stage_timings"].get("llm_call_s", 0.0),
+                    "retries": b_row["retries"],
+                }
             row = _run_single_scenario(
                 sc,
                 v,
@@ -574,6 +684,7 @@ def run_benchmark(
                 calibration_map=None,
                 run_attribution=(v == "D"),
                 raw_override=override,
+                use_llm_rules=(not dry_run),
             )
             _append_cached_run(cache_path, row)
             rows.append(row)
@@ -675,6 +786,15 @@ def run_benchmark(
             },
         }
 
+    lineage_scaling: List[Dict[str, Any]] = []
+    if audit_d_path.exists():
+        from audit.audit import load_all_audit_records
+
+        d_records = load_all_audit_records(audit_d_path)
+        lineage_scaling = _run_lineage_scaling(
+            out_dir, d_records, target_src, dry_run=dry_run
+        )
+
     summary_payload = {
         "run_id": out_dir.name,
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -687,6 +807,7 @@ def run_benchmark(
         "attribution": attribution_summary,
         "learning": learning_summary,
         "lineage": lineage_summary,
+        "lineage_scaling": lineage_scaling,
     }
 
     (out_dir / "metrics.json").write_text(
@@ -707,15 +828,15 @@ def run_benchmark(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run TrustChain AI benchmark ablation across variants A-E."
+        description="Run TrustChain AI benchmark ablation across variants A-F."
     )
     parser.add_argument(
         "--variants",
         nargs="+",
-        default=["A", "B", "C", "D", "E"],
-        help="Variants to evaluate (A B C D E).",
+        default=["A", "B", "C", "D", "E", "F"],
+        help="Variants to evaluate (A B C D E F).",
     )
-    parser.add_argument("--limit", type=int, default=60, help="Max scenarios to run.")
+    parser.add_argument("--limit", type=int, default=70, help="Max scenarios to run.")
     parser.add_argument(
         "--split",
         choices=["train", "test", "all"],

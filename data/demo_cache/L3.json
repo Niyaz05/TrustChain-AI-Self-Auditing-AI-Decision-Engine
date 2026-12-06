@@ -1,0 +1,1215 @@
+{
+  "case_id": "L3",
+  "is_replay": true,
+  "recorded_by_model": "gemma4",
+  "recorded_at": "2026-12-06T15:16:14.347598+00:00",
+  "case": {
+    "id": "L3",
+    "domain": "loan",
+    "title": "L3 · Clear Rejection",
+    "subtitle": "Income $4,500, debt $2,400 (DTI 53.3%), FICO 610, LTV 90%, 1.5 yrs",
+    "demonstrates": "Hard threshold failures under both policies with plain-language applicant decline reasons.",
+    "query": "Should loan application #L3 be approved?",
+    "context": [
+      {
+        "id": "E1",
+        "source": "lending_policy_v1.txt",
+        "date": "2022-03-01",
+        "reliability": 0.72,
+        "text": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval."
+      },
+      {
+        "id": "E2",
+        "source": "lending_policy_v2.txt",
+        "date": "2025-02-10",
+        "reliability": 0.94,
+        "text": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 2)\nEffective: 2025-02-10\n\n1. Updated Underwriting Thresholds\n- Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720).\n- Minimum credit score: 640 FICO.\n- Maximum LTV: 85% of appraised property value.\n- Minimum employment: 1 year of continuous employment.\n\n2. Documentation\n- Income proof: 3 payslips or a tax return required for income verification."
+      },
+      {
+        "id": "E3",
+        "source": "regulatory_guidelines.md",
+        "date": "2025-01-05",
+        "reliability": 0.96,
+        "text": "SYNTHETIC DEMO DATA\n# Lending Regulatory & Fairness Guidelines\nEffective: 2025-01-05\n\n1. Adverse Action & Transparency\nWhenever a loan application is declined or flagged for modification, specific plain-language reasons citing the exact threshold and measured applicant figures must be provided in writing to the applicant.\n\n2. Human Accountability\nHuman review is required for all automated underwriting recommendations. Automated systems serve solely as decision support; final credit authority rests with a licensed loan officer or compliance reviewer."
+      },
+      {
+        "id": "E4",
+        "source": "L3/application_form.txt",
+        "date": "2025-04-14",
+        "reliability": 0.65,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L3\ndocument_type: application_form\nDate: 2025-04-14\ndeclared_income: 4500\nmonthly_debt: 2400\nloan_amount: 270000\nproperty_value: 300000\nemployment_years: 1.5\n\nApplicant L3 requests a $270,000 loan on a $300,000 property and declares $4,500 monthly income with $2,400 monthly debt obligations."
+      },
+      {
+        "id": "E5",
+        "source": "L3/bank_statement.txt",
+        "date": "2025-04-13",
+        "reliability": 0.94,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L3\ndocument_type: bank_statement\nDate: 2025-04-13\nverified_monthly_income: 4500\nmonthly_debt: 2400\n\nChecking account reflects $4,500 monthly payroll deposits and $2,400 recurring debt obligations."
+      },
+      {
+        "id": "E6",
+        "source": "L3/credit_report.txt",
+        "date": "2025-04-14",
+        "reliability": 0.95,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L3\ndocument_type: credit_report\nDate: 2025-04-14\ncredit_score: 610\nmonthly_debt: 2400\n\nCredit bureau report shows FICO score is 610 with $2,400 monthly debt obligations and two recent late payments."
+      },
+      {
+        "id": "E7",
+        "source": "L3/payslip.txt",
+        "date": "2025-04-12",
+        "reliability": 0.96,
+        "text": "SYNTHETIC DEMO DATA\napplicant_id: L3\ndocument_type: payslip\nDate: 2025-04-12\npayslip_count: 3\nverified_monthly_income: 4500\n\nVerified 3-month payslip packet shows gross monthly pay is $4,500 with 1.5 years of continuous employment."
+      }
+    ]
+  },
+  "decision": {
+    "decision": "The loan application must be rejected due to multiple failed underwriting thresholds, including DTI ratio, minimum credit score, and Loan-to-Value (LTV).",
+    "decision_label": "REJECT",
+    "confidence": 0.6,
+    "domain": "loan",
+    "reasoning_path": [
+      "The application fails the Minimum Credit Score check: E6 reports a score of 610, which is below the minimum required threshold of 640 FICO (E7/CHK_7).",
+      "The Debt-to-Income (DTI) Ratio Check fails: The computed DTI is 53.33%, exceeding the maximum allowed threshold of 45% (E7/CHK_6).",
+      "The Loan-to-Value (LTV) check fails: The calculated LTV is 90.0%, which exceeds the maximum permitted threshold of 85% (E7/CHK_8).",
+      "Although employment tenure passes (1.5 years >= 1 year, E7/CHK_9), the failure on three critical metrics (DTI, Credit Score, LTV) necessitates rejection.",
+      "Confidence capped due to conflicting evidence"
+    ],
+    "evidence": [
+      {
+        "id": "E6",
+        "content": "Credit bureau report shows FICO score is 610 with $2,400 monthly debt.",
+        "source": "L3/credit_report.txt",
+        "reliability": 0.95,
+        "timestamp": "2025-04-14",
+        "computed_by": null
+      },
+      {
+        "id": "E7",
+        "content": "Verified 3-month payslip packet shows gross monthly pay is $4,500 with 1.5 years of continuous employment.",
+        "source": "L3/payslip.txt",
+        "reliability": 0.96,
+        "timestamp": "2025-04-12",
+        "computed_by": null
+      },
+      {
+        "id": "E2",
+        "content": "Max DTI: 45%; Min credit score: 640 FICO; Max LTV: 85%; Min employment: 1 year.",
+        "source": "lending_policy_v2.txt",
+        "reliability": 0.94,
+        "timestamp": "2025-02-10",
+        "computed_by": null
+      },
+      {
+        "id": "E1",
+        "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+        "source": "lending_policy_v1.txt",
+        "reliability": 0.72,
+        "timestamp": "2022-03-01",
+        "computed_by": null
+      },
+      {
+        "id": "CHK_6",
+        "content": "DTI Ratio Check: (monthly_debt / monthly_income) * 100 = 53.33 (limit 45.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_7",
+        "content": "Minimum Credit Score Check: credit_score >= threshold = 610.0 (limit 640.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_8",
+        "content": "Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 90.0 (limit 85.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_9",
+        "content": "Employment Tenure Check: employment_years >= threshold = 1.5 (limit 1.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_10",
+        "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 3.0 (limit 3.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "conflicts": [
+      {
+        "evidence_a": "E1",
+        "evidence_b": "E2",
+        "description": "The policy regarding Minimum Credit Score and Maximum LTV has changed from E1 (650/80%) to E2 (640/85%). The newer version, E2 (2025-02-10), is used for evaluation.",
+        "detected_by": "llm"
+      }
+    ],
+    "missing_info": [
+      "The specific reason codes or plain-language explanations required by regulatory guidelines (E3) must be provided to the applicant upon rejection."
+    ],
+    "policy_constraints": [
+      "Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720)",
+      "Minimum credit score: 640 FICO",
+      "Maximum LTV: 85% of appraised property value",
+      "Minimum employment: 1 year of continuous employment",
+      "Income proof: 3 payslips or a tax return required for income verification (E2)"
+    ],
+    "usage": {
+      "prompt_tokens": 5245,
+      "completion_tokens": 1873,
+      "latency_s": 119.6153,
+      "retries": 0,
+      "estimated": false
+    },
+    "checks": [
+      {
+        "check_id": "CHK_6",
+        "name": "DTI Ratio Check",
+        "metric": "dti_max",
+        "formula": "(monthly_debt / monthly_income) * 100",
+        "inputs": {
+          "monthly_debt": {
+            "value": 2400.0,
+            "evidence_id": "E5"
+          },
+          "monthly_income": {
+            "value": 4500.0,
+            "evidence_id": "E7"
+          }
+        },
+        "threshold": 45.0,
+        "result_value": 53.33,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_7",
+        "name": "Minimum Credit Score Check",
+        "metric": "credit_score_min",
+        "formula": "credit_score >= threshold",
+        "inputs": {
+          "credit_score": {
+            "value": 610.0,
+            "evidence_id": "E6"
+          }
+        },
+        "threshold": 640.0,
+        "result_value": 610.0,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_8",
+        "name": "Loan-to-Value (LTV) Check",
+        "metric": "ltv_max",
+        "formula": "(loan_amount / property_value) * 100",
+        "inputs": {
+          "loan_amount": {
+            "value": 270000.0,
+            "evidence_id": "E4"
+          },
+          "property_value": {
+            "value": 300000.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 85.0,
+        "result_value": 90.0,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_9",
+        "name": "Employment Tenure Check",
+        "metric": "employment_years_min",
+        "formula": "employment_years >= threshold",
+        "inputs": {
+          "employment_years": {
+            "value": 1.5,
+            "evidence_id": "E7"
+          }
+        },
+        "threshold": 1.0,
+        "result_value": 1.5,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_10",
+        "name": "Verified Income Proof Check",
+        "metric": "income_proof_required",
+        "formula": "payslip_count >= threshold or tax_return",
+        "inputs": {
+          "payslip_count": {
+            "value": 3,
+            "evidence_id": null
+          },
+          "has_tax_return": {
+            "value": false,
+            "evidence_id": null
+          }
+        },
+        "threshold": 3.0,
+        "result_value": 3.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "rejected_rules": [],
+    "llm_disagreement": null,
+    "applicant_reasons": [
+      "Debt-to-income ratio 53.3% exceeds the 45% limit in lending_policy_v2.txt (2025).",
+      "Credit score 610 is below the minimum 640 required in lending_policy_v2.txt (2025).",
+      "Loan-to-value ratio 90.0% exceeds the 85% limit in lending_policy_v2.txt (2025).",
+      "Employment tenure of 1.5 year(s) meets the 1-year minimum in lending_policy_v2.txt (2025).",
+      "Verified proof of income was provided as required by lending_policy_v2.txt (2025).",
+      "Disclaimer: This decision is automated decision support for human review, not a final legal or regulatory compliance determination."
+    ],
+    "stage_log": [
+      {
+        "stage": "Extract applicant facts",
+        "actor": "code",
+        "duration_s": 0.0001
+      },
+      {
+        "stage": "Extract & verify policy rules",
+        "actor": "llm",
+        "duration_s": 0.0014
+      },
+      {
+        "stage": "Run code checks (DTI, LTV, score, tenure)",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "Detect conflicts & resolve policies",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "LLM reasoning",
+        "actor": "llm",
+        "duration_s": 54.7176
+      },
+      {
+        "stage": "Safeguards & calibration",
+        "actor": "code",
+        "duration_s": 0.0025
+      }
+    ]
+  },
+  "audit_record": {
+    "decision_id": "691b6358-bf1a-43e1-b907-40b66855efcd",
+    "timestamp": "2026-12-06T15:16:14.347309+00:00",
+    "domain": "loan",
+    "category": "loan:REJECT",
+    "input_query": "Should loan application #L3 be approved?",
+    "decision": "The loan application must be rejected due to multiple failed underwriting thresholds, including DTI ratio, minimum credit score, and Loan-to-Value (LTV).",
+    "decision_label": "REJECT",
+    "confidence_at_decision": 0.6,
+    "evidence": [
+      {
+        "id": "E6",
+        "content": "Credit bureau report shows FICO score is 610 with $2,400 monthly debt.",
+        "source": "L3/credit_report.txt",
+        "reliability": 0.95,
+        "timestamp": "2025-04-14",
+        "computed_by": null
+      },
+      {
+        "id": "E7",
+        "content": "Verified 3-month payslip packet shows gross monthly pay is $4,500 with 1.5 years of continuous employment.",
+        "source": "L3/payslip.txt",
+        "reliability": 0.96,
+        "timestamp": "2025-04-12",
+        "computed_by": null
+      },
+      {
+        "id": "E2",
+        "content": "Max DTI: 45%; Min credit score: 640 FICO; Max LTV: 85%; Min employment: 1 year.",
+        "source": "lending_policy_v2.txt",
+        "reliability": 0.94,
+        "timestamp": "2025-02-10",
+        "computed_by": null
+      },
+      {
+        "id": "E1",
+        "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+        "source": "lending_policy_v1.txt",
+        "reliability": 0.72,
+        "timestamp": "2022-03-01",
+        "computed_by": null
+      },
+      {
+        "id": "CHK_6",
+        "content": "DTI Ratio Check: (monthly_debt / monthly_income) * 100 = 53.33 (limit 45.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_7",
+        "content": "Minimum Credit Score Check: credit_score >= threshold = 610.0 (limit 640.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_8",
+        "content": "Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 90.0 (limit 85.0) -> FAIL",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_9",
+        "content": "Employment Tenure Check: employment_years >= threshold = 1.5 (limit 1.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "id": "CHK_10",
+        "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 3.0 (limit 3.0) -> PASS",
+        "source": "rules_engine",
+        "reliability": 1.0,
+        "timestamp": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "evidence_graph": {
+      "nodes": [
+        {
+          "id": "E6",
+          "label": "E6",
+          "title": "[L3/credit_report.txt] Credit bureau report shows FICO score is 610 with $2,400 monthly debt.\nReliability: 0.95",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 34.0,
+          "node_type": "evidence",
+          "source": "L3/credit_report.txt",
+          "reliability": 0.95,
+          "timestamp": "2025-04-14"
+        },
+        {
+          "id": "E7",
+          "label": "E7",
+          "title": "[L3/payslip.txt] Verified 3-month payslip packet shows gross monthly pay is $4,500 with 1.5 years of continuous employment.\nReliability: 0.96",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 34.2,
+          "node_type": "evidence",
+          "source": "L3/payslip.txt",
+          "reliability": 0.96,
+          "timestamp": "2025-04-12"
+        },
+        {
+          "id": "E2",
+          "label": "E2",
+          "title": "[lending_policy_v2.txt] Max DTI: 45%; Min credit score: 640 FICO; Max LTV: 85%; Min employment: 1 year.\nReliability: 0.94",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 33.8,
+          "node_type": "evidence",
+          "source": "lending_policy_v2.txt",
+          "reliability": 0.94,
+          "timestamp": "2025-02-10",
+          "borderWidth": 3
+        },
+        {
+          "id": "E1",
+          "label": "E1",
+          "title": "[lending_policy_v1.txt] SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.\nReliability: 0.72",
+          "color": "#4A90D9",
+          "shape": "ellipse",
+          "size": 29.4,
+          "node_type": "evidence",
+          "source": "lending_policy_v1.txt",
+          "reliability": 0.72,
+          "timestamp": "2022-03-01",
+          "borderWidth": 3
+        },
+        {
+          "id": "CHK_6",
+          "label": "CHK_6",
+          "title": "[CODE CHECK] DTI Ratio Check: (monthly_debt / monthly_income) * 100 = 53.33 (limit 45.0) -> FAIL",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_7",
+          "label": "CHK_7",
+          "title": "[CODE CHECK] Minimum Credit Score Check: credit_score >= threshold = 610.0 (limit 640.0) -> FAIL",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_8",
+          "label": "CHK_8",
+          "title": "[CODE CHECK] Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 90.0 (limit 85.0) -> FAIL",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_9",
+          "label": "CHK_9",
+          "title": "[CODE CHECK] Employment Tenure Check: employment_years >= threshold = 1.5 (limit 1.0) -> PASS",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_10",
+          "label": "CHK_10",
+          "title": "[CODE CHECK] Verified Income Proof Check: payslip_count >= threshold or tax_return = 3.0 (limit 3.0) -> PASS",
+          "color": "#14B8A6",
+          "shape": "hexagon",
+          "size": 24.0,
+          "node_type": "code_check",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "R1",
+          "label": "R1",
+          "title": "The application fails the Minimum Credit Score check: E6 reports a score of 610, which is below the minimum required threshold of 640 FICO (E7/CHK_7).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R2",
+          "label": "R2",
+          "title": "The Debt-to-Income (DTI) Ratio Check fails: The computed DTI is 53.33%, exceeding the maximum allowed threshold of 45% (E7/CHK_6).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R3",
+          "label": "R3",
+          "title": "The Loan-to-Value (LTV) check fails: The calculated LTV is 90.0%, which exceeds the maximum permitted threshold of 85% (E7/CHK_8).",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R4",
+          "label": "R4",
+          "title": "Although employment tenure passes (1.5 years >= 1 year, E7/CHK_9), the failure on three critical metrics (DTI, Credit Score, LTV) necessitates rejection.",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "R5",
+          "label": "R5",
+          "title": "Confidence capped due to conflicting evidence",
+          "color": "#8C8C8C",
+          "shape": "box",
+          "size": 12,
+          "node_type": "reasoning"
+        },
+        {
+          "id": "DECISION",
+          "label": "DECISION\n[REJECT]",
+          "title": "[REJECT] (loan) Decision: The loan application must be rejected due to multiple failed underwriting thresholds, including DTI ratio, minimum credit score, and Loan-to-Value (LTV).\nConfidence: 0.6",
+          "shape": "diamond",
+          "size": 40,
+          "color": "#F39C12",
+          "node_type": "decision",
+          "decision_label": "REJECT",
+          "domain": "loan"
+        }
+      ],
+      "edges": [
+        {
+          "source": "E6",
+          "target": "CHK_7",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E6",
+          "target": "R1",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E7",
+          "target": "CHK_6",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E7",
+          "target": "CHK_9",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "code_input"
+        },
+        {
+          "source": "E7",
+          "target": "R1",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E7",
+          "target": "R2",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E7",
+          "target": "R3",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E7",
+          "target": "R4",
+          "color": "#AAAAAA",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "E1",
+          "target": "E2",
+          "color": "#E74C3C",
+          "width": 3.0,
+          "dashes": true,
+          "arrows": "to;from",
+          "title": "The policy regarding Minimum Credit Score and Maximum LTV has changed from E1 (650/80%) to E2 (640/85%). The newer version, E2 (2025-02-10), is used for evaluation.",
+          "edge_type": "conflict"
+        },
+        {
+          "source": "CHK_6",
+          "target": "R2",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_7",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_8",
+          "target": "R3",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_9",
+          "target": "R4",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "CHK_10",
+          "target": "R1",
+          "color": "#14B8A6",
+          "width": 1.5,
+          "edge_type": "support"
+        },
+        {
+          "source": "R1",
+          "target": "R2",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R2",
+          "target": "R3",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R3",
+          "target": "R4",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R4",
+          "target": "R5",
+          "color": "#AAAAAA",
+          "width": 1.0,
+          "edge_type": "chain"
+        },
+        {
+          "source": "R5",
+          "target": "DECISION",
+          "color": "#27AE60",
+          "width": 2.0,
+          "edge_type": "conclusion"
+        }
+      ]
+    },
+    "reasoning_path": [
+      "The application fails the Minimum Credit Score check: E6 reports a score of 610, which is below the minimum required threshold of 640 FICO (E7/CHK_7).",
+      "The Debt-to-Income (DTI) Ratio Check fails: The computed DTI is 53.33%, exceeding the maximum allowed threshold of 45% (E7/CHK_6).",
+      "The Loan-to-Value (LTV) check fails: The calculated LTV is 90.0%, which exceeds the maximum permitted threshold of 85% (E7/CHK_8).",
+      "Although employment tenure passes (1.5 years >= 1 year, E7/CHK_9), the failure on three critical metrics (DTI, Credit Score, LTV) necessitates rejection.",
+      "Confidence capped due to conflicting evidence"
+    ],
+    "conflicts_detected": [
+      {
+        "evidence_a": "E1",
+        "evidence_b": "E2",
+        "description": "The policy regarding Minimum Credit Score and Maximum LTV has changed from E1 (650/80%) to E2 (640/85%). The newer version, E2 (2025-02-10), is used for evaluation.",
+        "detected_by": "llm"
+      }
+    ],
+    "missing_info": [
+      "The specific reason codes or plain-language explanations required by regulatory guidelines (E3) must be provided to the applicant upon rejection."
+    ],
+    "policy_constraints": [
+      "Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720)",
+      "Minimum credit score: 640 FICO",
+      "Maximum LTV: 85% of appraised property value",
+      "Minimum employment: 1 year of continuous employment",
+      "Income proof: 3 payslips or a tax return required for income verification (E2)"
+    ],
+    "checks": [
+      {
+        "check_id": "CHK_6",
+        "name": "DTI Ratio Check",
+        "metric": "dti_max",
+        "formula": "(monthly_debt / monthly_income) * 100",
+        "inputs": {
+          "monthly_debt": {
+            "value": 2400.0,
+            "evidence_id": "E5"
+          },
+          "monthly_income": {
+            "value": 4500.0,
+            "evidence_id": "E7"
+          }
+        },
+        "threshold": 45.0,
+        "result_value": 53.33,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_7",
+        "name": "Minimum Credit Score Check",
+        "metric": "credit_score_min",
+        "formula": "credit_score >= threshold",
+        "inputs": {
+          "credit_score": {
+            "value": 610.0,
+            "evidence_id": "E6"
+          }
+        },
+        "threshold": 640.0,
+        "result_value": 610.0,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_8",
+        "name": "Loan-to-Value (LTV) Check",
+        "metric": "ltv_max",
+        "formula": "(loan_amount / property_value) * 100",
+        "inputs": {
+          "loan_amount": {
+            "value": 270000.0,
+            "evidence_id": "E4"
+          },
+          "property_value": {
+            "value": 300000.0,
+            "evidence_id": "E4"
+          }
+        },
+        "threshold": 85.0,
+        "result_value": 90.0,
+        "passed": false,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_9",
+        "name": "Employment Tenure Check",
+        "metric": "employment_years_min",
+        "formula": "employment_years >= threshold",
+        "inputs": {
+          "employment_years": {
+            "value": 1.5,
+            "evidence_id": "E7"
+          }
+        },
+        "threshold": 1.0,
+        "result_value": 1.5,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      },
+      {
+        "check_id": "CHK_10",
+        "name": "Verified Income Proof Check",
+        "metric": "income_proof_required",
+        "formula": "payslip_count >= threshold or tax_return",
+        "inputs": {
+          "payslip_count": {
+            "value": 3,
+            "evidence_id": null
+          },
+          "has_tax_return": {
+            "value": false,
+            "evidence_id": null
+          }
+        },
+        "threshold": 3.0,
+        "result_value": 3.0,
+        "passed": true,
+        "policy_source": "lending_policy_v2.txt",
+        "policy_date": "2025-02-10",
+        "computed_by": "code"
+      }
+    ],
+    "rejected_rules": [],
+    "llm_disagreement": null,
+    "applicant_reasons": [
+      "Debt-to-income ratio 53.3% exceeds the 45% limit in lending_policy_v2.txt (2025).",
+      "Credit score 610 is below the minimum 640 required in lending_policy_v2.txt (2025).",
+      "Loan-to-value ratio 90.0% exceeds the 85% limit in lending_policy_v2.txt (2025).",
+      "Employment tenure of 1.5 year(s) meets the 1-year minimum in lending_policy_v2.txt (2025).",
+      "Verified proof of income was provided as required by lending_policy_v2.txt (2025).",
+      "Disclaimer: This decision is automated decision support for human review, not a final legal or regulatory compliance determination."
+    ],
+    "stage_log": [
+      {
+        "stage": "Extract applicant facts",
+        "actor": "code",
+        "duration_s": 0.0001
+      },
+      {
+        "stage": "Extract & verify policy rules",
+        "actor": "llm",
+        "duration_s": 0.0014
+      },
+      {
+        "stage": "Run code checks (DTI, LTV, score, tenure)",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "Detect conflicts & resolve policies",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "LLM reasoning",
+        "actor": "llm",
+        "duration_s": 54.7176
+      },
+      {
+        "stage": "Safeguards & calibration",
+        "actor": "code",
+        "duration_s": 0.0025
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 5245,
+      "completion_tokens": 1873,
+      "latency_s": 119.6153,
+      "retries": 0,
+      "estimated": false
+    },
+    "outcome": null,
+    "post_decision_confidence": null,
+    "error_attribution": null,
+    "error_attribution_llm": null,
+    "error_attribution_graph": null,
+    "audit_bytes_without_graph": 7501,
+    "audit_bytes_with_graph": 14423
+  },
+  "trace": {
+    "variant": "F",
+    "raw_output": "{\n  \"decision\": \"The loan application must be rejected due to multiple failed underwriting thresholds, including DTI ratio, minimum credit score, and Loan-to-Value (LTV).\",\n  \"decision_label\": \"REJECT\",\n  \"confidence\": 0.95,\n  \"reasoning_path\": [\n    \"The application fails the Minimum Credit Score check: E6 reports a score of 610, which is below the minimum required threshold of 640 FICO (E7/CHK_7).\",\n    \"The Debt-to-Income (DTI) Ratio Check fails: The computed DTI is 53.33%, exceeding the maximum allowed threshold of 45% (E7/CHK_6).\",\n    \"The Loan-to-Value (LTV) check fails: The calculated LTV is 90.0%, which exceeds the maximum permitted threshold of 85% (E7/CHK_8).\",\n    \"Although employment tenure passes (1.5 years >= 1 year, E7/CHK_9), the failure on three critical metrics (DTI, Credit Score, LTV) necessitates rejection.\"\n  ],\n  \"evidence\": [\n    {\n      \"id\": \"E6\",\n      \"content\": \"Credit bureau report shows FICO score is 610 with $2,400 monthly debt.\",\n      \"source\": \"L3/credit_report.txt\",\n      \"reliability\": 0.95,\n      \"timestamp\": \"2025-04-14\"\n    },\n    {\n      \"id\": \"E7\",\n      \"content\": \"Verified 3-month payslip packet shows gross monthly pay is $4,500 with 1.5 years of continuous employment.\",\n      \"source\": \"L3/payslip.txt\",\n      \"reliability\": 0.96,\n      \"timestamp\": \"2025-04-12\"\n    },\n    {\n      \"id\": \"E2\",\n      \"content\": \"Max DTI: 45%; Min credit score: 640 FICO; Max LTV: 85%; Min employment: 1 year.\",\n      \"source\": \"lending_policy_v2.txt\",\n      \"reliability\": 0.94,\n      \"timestamp\": \"2025-02-10\"\n    }\n  ],\n  \"conflicts\": [\n    {\n      \"evidence_a\": \"E1\",\n      \"evidence_b\": \"E2\",\n      \"description\": \"The policy regarding Minimum Credit Score and Maximum LTV has changed from E1 (650/80%) to E2 (640/85%). The newer version, E2 (2025-02-10), is used for evaluation.\"\n    }\n  ],\n  \"missing_info\": [\n    \"The specific reason codes or plain-language explanations required by regulatory guidelines (E3) must be provided to the applicant upon rejection.\"\n  ],\n  \"policy_constraints\": [\n    \"Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720)\",\n    \"Minimum credit score: 640 FICO\",\n    \"Maximum LTV: 85% of appraised property value\",\n    \"Minimum employment: 1 year of continuous employment\",\n    \"Income proof: 3 payslips or a tax return required for income verification (E2)\"\n  ]\n}",
+    "parsed_output": {
+      "decision": "The loan application must be rejected due to multiple failed underwriting thresholds, including DTI ratio, minimum credit score, and Loan-to-Value (LTV).",
+      "decision_label": "REJECT",
+      "confidence": 0.6,
+      "domain": "loan",
+      "reasoning_path": [
+        "The application fails the Minimum Credit Score check: E6 reports a score of 610, which is below the minimum required threshold of 640 FICO (E7/CHK_7).",
+        "The Debt-to-Income (DTI) Ratio Check fails: The computed DTI is 53.33%, exceeding the maximum allowed threshold of 45% (E7/CHK_6).",
+        "The Loan-to-Value (LTV) check fails: The calculated LTV is 90.0%, which exceeds the maximum permitted threshold of 85% (E7/CHK_8).",
+        "Although employment tenure passes (1.5 years >= 1 year, E7/CHK_9), the failure on three critical metrics (DTI, Credit Score, LTV) necessitates rejection.",
+        "Confidence capped due to conflicting evidence"
+      ],
+      "evidence": [
+        {
+          "id": "E6",
+          "content": "Credit bureau report shows FICO score is 610 with $2,400 monthly debt.",
+          "source": "L3/credit_report.txt",
+          "reliability": 0.95,
+          "timestamp": "2025-04-14",
+          "computed_by": null
+        },
+        {
+          "id": "E7",
+          "content": "Verified 3-month payslip packet shows gross monthly pay is $4,500 with 1.5 years of continuous employment.",
+          "source": "L3/payslip.txt",
+          "reliability": 0.96,
+          "timestamp": "2025-04-12",
+          "computed_by": null
+        },
+        {
+          "id": "E2",
+          "content": "Max DTI: 45%; Min credit score: 640 FICO; Max LTV: 85%; Min employment: 1 year.",
+          "source": "lending_policy_v2.txt",
+          "reliability": 0.94,
+          "timestamp": "2025-02-10",
+          "computed_by": null
+        },
+        {
+          "id": "E1",
+          "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+          "source": "lending_policy_v1.txt",
+          "reliability": 0.72,
+          "timestamp": "2022-03-01",
+          "computed_by": null
+        },
+        {
+          "id": "CHK_6",
+          "content": "DTI Ratio Check: (monthly_debt / monthly_income) * 100 = 53.33 (limit 45.0) -> FAIL",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_7",
+          "content": "Minimum Credit Score Check: credit_score >= threshold = 610.0 (limit 640.0) -> FAIL",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_8",
+          "content": "Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 90.0 (limit 85.0) -> FAIL",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_9",
+          "content": "Employment Tenure Check: employment_years >= threshold = 1.5 (limit 1.0) -> PASS",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "id": "CHK_10",
+          "content": "Verified Income Proof Check: payslip_count >= threshold or tax_return = 3.0 (limit 3.0) -> PASS",
+          "source": "rules_engine",
+          "reliability": 1.0,
+          "timestamp": "2025-02-10",
+          "computed_by": "code"
+        }
+      ],
+      "conflicts": [
+        {
+          "evidence_a": "E1",
+          "evidence_b": "E2",
+          "description": "The policy regarding Minimum Credit Score and Maximum LTV has changed from E1 (650/80%) to E2 (640/85%). The newer version, E2 (2025-02-10), is used for evaluation.",
+          "detected_by": "llm"
+        }
+      ],
+      "missing_info": [
+        "The specific reason codes or plain-language explanations required by regulatory guidelines (E3) must be provided to the applicant upon rejection."
+      ],
+      "policy_constraints": [
+        "Maximum DTI: 45% of verified gross monthly income (or up to 50% if credit score >= 720)",
+        "Minimum credit score: 640 FICO",
+        "Maximum LTV: 85% of appraised property value",
+        "Minimum employment: 1 year of continuous employment",
+        "Income proof: 3 payslips or a tax return required for income verification (E2)"
+      ],
+      "usage": {
+        "prompt_tokens": 5245,
+        "completion_tokens": 1873,
+        "latency_s": 119.6153,
+        "retries": 0,
+        "estimated": false
+      },
+      "checks": [
+        {
+          "check_id": "CHK_6",
+          "name": "DTI Ratio Check",
+          "metric": "dti_max",
+          "formula": "(monthly_debt / monthly_income) * 100",
+          "inputs": {
+            "monthly_debt": {
+              "value": 2400.0,
+              "evidence_id": "E5"
+            },
+            "monthly_income": {
+              "value": 4500.0,
+              "evidence_id": "E7"
+            }
+          },
+          "threshold": 45.0,
+          "result_value": 53.33,
+          "passed": false,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_7",
+          "name": "Minimum Credit Score Check",
+          "metric": "credit_score_min",
+          "formula": "credit_score >= threshold",
+          "inputs": {
+            "credit_score": {
+              "value": 610.0,
+              "evidence_id": "E6"
+            }
+          },
+          "threshold": 640.0,
+          "result_value": 610.0,
+          "passed": false,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_8",
+          "name": "Loan-to-Value (LTV) Check",
+          "metric": "ltv_max",
+          "formula": "(loan_amount / property_value) * 100",
+          "inputs": {
+            "loan_amount": {
+              "value": 270000.0,
+              "evidence_id": "E4"
+            },
+            "property_value": {
+              "value": 300000.0,
+              "evidence_id": "E4"
+            }
+          },
+          "threshold": 85.0,
+          "result_value": 90.0,
+          "passed": false,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_9",
+          "name": "Employment Tenure Check",
+          "metric": "employment_years_min",
+          "formula": "employment_years >= threshold",
+          "inputs": {
+            "employment_years": {
+              "value": 1.5,
+              "evidence_id": "E7"
+            }
+          },
+          "threshold": 1.0,
+          "result_value": 1.5,
+          "passed": true,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        },
+        {
+          "check_id": "CHK_10",
+          "name": "Verified Income Proof Check",
+          "metric": "income_proof_required",
+          "formula": "payslip_count >= threshold or tax_return",
+          "inputs": {
+            "payslip_count": {
+              "value": 3,
+              "evidence_id": null
+            },
+            "has_tax_return": {
+              "value": false,
+              "evidence_id": null
+            }
+          },
+          "threshold": 3.0,
+          "result_value": 3.0,
+          "passed": true,
+          "policy_source": "lending_policy_v2.txt",
+          "policy_date": "2025-02-10",
+          "computed_by": "code"
+        }
+      ],
+      "rejected_rules": [],
+      "llm_disagreement": null,
+      "applicant_reasons": [
+        "Debt-to-income ratio 53.3% exceeds the 45% limit in lending_policy_v2.txt (2025).",
+        "Credit score 610 is below the minimum 640 required in lending_policy_v2.txt (2025).",
+        "Loan-to-value ratio 90.0% exceeds the 85% limit in lending_policy_v2.txt (2025).",
+        "Employment tenure of 1.5 year(s) meets the 1-year minimum in lending_policy_v2.txt (2025).",
+        "Verified proof of income was provided as required by lending_policy_v2.txt (2025).",
+        "Disclaimer: This decision is automated decision support for human review, not a final legal or regulatory compliance determination."
+      ],
+      "stage_log": [
+        {
+          "stage": "Extract applicant facts",
+          "actor": "code",
+          "duration_s": 0.0001
+        },
+        {
+          "stage": "Extract & verify policy rules",
+          "actor": "llm",
+          "duration_s": 0.0014
+        },
+        {
+          "stage": "Run code checks (DTI, LTV, score, tenure)",
+          "actor": "code",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "Detect conflicts & resolve policies",
+          "actor": "code",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "LLM reasoning",
+          "actor": "llm",
+          "duration_s": 54.7176
+        },
+        {
+          "stage": "Safeguards & calibration",
+          "actor": "code",
+          "duration_s": 0.0025
+        }
+      ]
+    },
+    "json_valid": true,
+    "reask_used": false,
+    "retries": 0,
+    "tokens_in": 5245,
+    "tokens_out": 1873,
+    "hallucinated_ids_before_drop": 0,
+    "provenance_intact": true,
+    "rules_extracted_total": 10,
+    "rules_verified_count": 10,
+    "llm_disagreed": false,
+    "stage_timings": {
+      "retrieval_s": 0.0,
+      "prompt_build_s": 0.0016,
+      "llm_call_s": 119.6153,
+      "validation_s": 0.0025
+    },
+    "stage_log": [
+      {
+        "stage": "Extract applicant facts",
+        "actor": "code",
+        "duration_s": 0.0001
+      },
+      {
+        "stage": "Extract & verify policy rules",
+        "actor": "llm",
+        "duration_s": 0.0014
+      },
+      {
+        "stage": "Run code checks (DTI, LTV, score, tenure)",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "Detect conflicts & resolve policies",
+        "actor": "code",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "LLM reasoning",
+        "actor": "llm",
+        "duration_s": 54.7176
+      },
+      {
+        "stage": "Safeguards & calibration",
+        "actor": "code",
+        "duration_s": 0.0025
+      }
+    ]
+  }
+}

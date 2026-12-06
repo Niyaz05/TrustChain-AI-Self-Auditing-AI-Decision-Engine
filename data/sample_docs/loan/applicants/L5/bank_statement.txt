@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L5
+document_type: bank_statement
+Date: 2025-04-15
+verified_monthly_income: 5200
+monthly_debt: 2500
+
+Bank statement confirms $5,200/month payroll inflows and $2,500/month recurring debt obligations.

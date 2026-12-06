@@ -19,6 +19,7 @@ VARIANT_COLORS = {
     "C": "#3498DB",
     "D": "#2ECC71",
     "E": "#9B59B6",
+    "F": "#14B8A6",
 }
 
 
@@ -52,7 +53,7 @@ def build_plotly_figures(
     """Construct interactive Plotly figures for all Section 8 benchmark charts."""
     figs: Dict[str, go.Figure] = {}
     variants = metrics_data.get("variants", {})
-    v_order = [v for v in ("A", "B", "C", "D", "E") if v in variants]
+    v_order = [v for v in ("A", "B", "C", "D", "E", "F") if v in variants]
 
     # 1. Reliability (calibration) diagram per variant
     fig_rel = go.Figure()
@@ -400,6 +401,112 @@ def build_plotly_figures(
         )
         figs["per_type_heatmap"] = fig_hm
 
+    # 10. A vs F on Loan Cases (accuracy, loan arithmetic accuracy, conflict F1)
+    if "A" in variants and "F" in variants:
+        va, vf = variants["A"], variants["F"]
+        a_loan = va.get("hybrid", {}).get("loan_arithmetic_accuracy")
+        f_loan = vf.get("hybrid", {}).get("loan_arithmetic_accuracy")
+        if a_loan is not None and f_loan is not None:
+            fig_af = go.Figure()
+            metrics_names = ["Overall Accuracy", "Loan Arithmetic Accuracy", "Conflict F1"]
+            fig_af.add_trace(
+                go.Bar(
+                    name="Variant A (Plain LLM)",
+                    x=metrics_names,
+                    y=[va["decision"]["accuracy"], a_loan, va["conflict"]["conflict_f1"]],
+                    marker_color="#95A5A6",
+                )
+            )
+            fig_af.add_trace(
+                go.Bar(
+                    name="Variant F (Hybrid Rules + LLM)",
+                    x=metrics_names,
+                    y=[vf["decision"]["accuracy"], f_loan, vf["conflict"]["conflict_f1"]],
+                    marker_color="#14B8A6",
+                )
+            )
+            fig_af.update_layout(
+                title="Variant A (Plain) vs. Variant F (Hybrid) on Loan Cases",
+                yaxis_title="Score (0-1)",
+                yaxis=dict(range=[0, 1.08]),
+                barmode="group",
+                template="plotly_dark",
+                height=370,
+            )
+            figs["loan_a_vs_f"] = fig_af
+
+    # 11. Audit record bytes with vs without graph
+    if v_order:
+        fig_bytes = go.Figure()
+        fig_bytes.add_trace(
+            go.Bar(
+                name="Without Graph (B)",
+                x=[f"Variant {v}" for v in v_order],
+                y=[variants[v]["resources"].get("audit_bytes_without_graph_mean", 0.0) for v in v_order],
+                marker_color="#64748B",
+            )
+        )
+        fig_bytes.add_trace(
+            go.Bar(
+                name="With Graph (B)",
+                x=[f"Variant {v}" for v in v_order],
+                y=[variants[v]["resources"].get("audit_bytes_with_graph_mean", 0.0) for v in v_order],
+                marker_color="#3B82F6",
+            )
+        )
+        fig_bytes.update_layout(
+            title="Audit Record Size Overhead: Without vs. With Graph (Bytes)",
+            yaxis_title="Mean Bytes / Decision",
+            barmode="group",
+            template="plotly_dark",
+            height=350,
+        )
+        figs["audit_bytes_comparison"] = fig_bytes
+
+    # 12. Lineage scaling experiment (10, 25, 50, 100 past decisions)
+    scale_rows = metrics_data.get("lineage_scaling", [])
+    if scale_rows:
+        fig_lin = make_subplots(specs=[[{"secondary_y": True}]])
+        ns = [r["n_records"] for r in scale_rows]
+        fig_lin.add_trace(
+            go.Scatter(
+                x=ns,
+                y=[r["llm_tokens"] for r in scale_rows],
+                mode="lines+markers",
+                name="LLM Scan Baseline (Tokens)",
+                line=dict(color="#EF4444", width=3),
+            ),
+            secondary_y=False,
+        )
+        fig_lin.add_trace(
+            go.Scatter(
+                x=ns,
+                y=[r["graph_tokens"] for r in scale_rows],
+                mode="lines+markers",
+                name="Graph Lineage Index (Tokens = 0)",
+                line=dict(color="#14B8A6", width=3),
+            ),
+            secondary_y=False,
+        )
+        fig_lin.add_trace(
+            go.Bar(
+                x=ns,
+                y=[r["llm_calls"] for r in scale_rows],
+                name="LLM Calls (No-Graph Baseline)",
+                marker_color="rgba(245, 158, 11, 0.35)",
+            ),
+            secondary_y=True,
+        )
+        fig_lin.update_layout(
+            title="Lineage Impact Analysis Scaling: Graph Index (0 Calls) vs. LLM Scan",
+            xaxis_title="Audit Log Size (Past Decisions)",
+            template="plotly_dark",
+            height=370,
+        )
+        fig_lin.update_yaxes(title_text="Total Tokens", secondary_y=False)
+        fig_lin.update_yaxes(title_text="LLM Calls", secondary_y=True)
+        figs["lineage_scaling"] = fig_lin
+
     return figs
 
 
@@ -415,7 +522,7 @@ def _save_png_plots(
     plots_dir.mkdir(parents=True, exist_ok=True)
     saved: Dict[str, str] = {}
     variants = metrics_data.get("variants", {})
-    v_order = [v for v in ("A", "B", "C", "D", "E") if v in variants]
+    v_order = [v for v in ("A", "B", "C", "D", "E", "F") if v in variants]
 
     # 1. Reliability diagram
     fig, ax = plt.subplots(figsize=(6.5, 4.5))
@@ -645,6 +752,79 @@ def _save_png_plots(
         plt.close(fig)
         saved["per_type_heatmap"] = f"plots/{p9.name}"
 
+    # 10. A vs F on Loan Cases PNG
+    if "A" in variants and "F" in variants:
+        va, vf = variants["A"], variants["F"]
+        a_loan = va.get("hybrid", {}).get("loan_arithmetic_accuracy")
+        f_loan = vf.get("hybrid", {}).get("loan_arithmetic_accuracy")
+        if a_loan is not None and f_loan is not None:
+            fig, ax = plt.subplots(figsize=(6.8, 4.3))
+            x = np.arange(3)
+            w = 0.34
+            ax.bar(
+                x - w / 2,
+                [va["decision"]["accuracy"], a_loan, va["conflict"]["conflict_f1"]],
+                w,
+                label="Variant A (Plain LLM)",
+                color="#95A5A6",
+            )
+            ax.bar(
+                x + w / 2,
+                [vf["decision"]["accuracy"], f_loan, vf["conflict"]["conflict_f1"]],
+                w,
+                label="Variant F (Hybrid Rules)",
+                color="#14B8A6",
+            )
+            ax.set_xticks(x)
+            ax.set_xticklabels(["Overall Acc", "Loan Arith Acc", "Conflict F1"])
+            ax.set_ylim(0, 1.1)
+            ax.set_title("Variant A (Plain) vs. Variant F (Hybrid) on Loan Cases")
+            ax.legend()
+            ax.grid(axis="y", alpha=0.25)
+            p10 = plots_dir / "loan_a_vs_f.png"
+            fig.tight_layout()
+            fig.savefig(p10, dpi=150)
+            plt.close(fig)
+            saved["loan_a_vs_f"] = f"plots/{p10.name}"
+
+    # 11. Audit bytes with vs without graph + 12. Lineage scaling PNG
+    if v_order:
+        fig, ax = plt.subplots(figsize=(6.8, 4.1))
+        x = np.arange(len(v_order))
+        w = 0.35
+        b_no = [variants[v]["resources"].get("audit_bytes_without_graph_mean", 0.0) for v in v_order]
+        b_yes = [variants[v]["resources"].get("audit_bytes_with_graph_mean", 0.0) for v in v_order]
+        ax.bar(x - w / 2, b_no, w, label="Without Graph", color="#64748B")
+        ax.bar(x + w / 2, b_yes, w, label="With Graph", color="#3B82F6")
+        ax.set_xticks(x)
+        ax.set_xticklabels([f"Var {v}" for v in v_order])
+        ax.set_ylabel("Mean Bytes / Decision")
+        ax.set_title("Audit Record Size: Without vs. With Graph")
+        ax.legend()
+        ax.grid(axis="y", alpha=0.25)
+        p11 = plots_dir / "audit_bytes_comparison.png"
+        fig.tight_layout()
+        fig.savefig(p11, dpi=150)
+        plt.close(fig)
+        saved["audit_bytes_comparison"] = f"plots/{p11.name}"
+
+    scale_rows = metrics_data.get("lineage_scaling", [])
+    if scale_rows:
+        fig, ax = plt.subplots(figsize=(6.8, 4.2))
+        ns = [r["n_records"] for r in scale_rows]
+        ax.plot(ns, [r["llm_tokens"] for r in scale_rows], marker="o", color="#EF4444", linewidth=2, label="LLM Scan Baseline (Tokens)")
+        ax.plot(ns, [r["graph_tokens"] for r in scale_rows], marker="s", color="#14B8A6", linewidth=2, label="Graph Lineage Index (0 Tokens)")
+        ax.set_xlabel("Audit Log Size (Past Decisions)")
+        ax.set_ylabel("Total Tokens")
+        ax.set_title("Lineage Impact Scaling: Graph Index vs. LLM Scan")
+        ax.legend()
+        ax.grid(alpha=0.25)
+        p12 = plots_dir / "lineage_scaling.png"
+        fig.tight_layout()
+        fig.savefig(p12, dpi=150)
+        plt.close(fig)
+        saved["lineage_scaling"] = f"plots/{p12.name}"
+
     return saved
 
 
@@ -703,7 +883,7 @@ def generate_report(
     )
 
     variants = metrics_data.get("variants", {})
-    v_order = [v for v in ("A", "B", "C", "D", "E") if v in variants]
+    v_order = [v for v in ("A", "B", "C", "D", "E", "F") if v in variants]
 
     lines = [
         f"# TrustChain AI Benchmark Report (`{metrics_data.get('run_id')}`)",
@@ -715,8 +895,8 @@ def generate_report(
         "",
         "## Ablation Summary",
         "",
-        "| Variant | N | Accuracy (95% CI) | Macro-F1 | Conflict F1 (95% CI) | Halluc. Before | Prov. Integrity | ECE (95% CI) | Brier | AUROC | Mean Lat (s) | Tokens In/Out |",
-        "| --- | ---: | --- | ---: | --- | ---: | ---: | --- | ---: | ---: | ---: | --- |",
+        "| Variant | N | Accuracy (95% CI) | Macro-F1 | Loan Arith. Acc | Rule Verif. | Conflict F1 (95% CI) | Halluc. Before | Prov. Integrity | ECE (95% CI) | Brier | AUROC | Mean Lat (s) | Tokens In/Out |",
+        "| --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | ---: | ---: | ---: | --- |",
     ]
 
     for v in v_order:
@@ -726,10 +906,16 @@ def generate_report(
         ece_ci = vm["bootstrap_ci_95"]["ece"]
         auroc = vm["calibration"]["auroc"]
         auroc_str = f"{auroc:.4f}" if auroc is not None else "N/A"
+        loan_acc = vm.get("hybrid", {}).get("loan_arithmetic_accuracy")
+        loan_str = f"{loan_acc:.4f}" if loan_acc is not None else "N/A"
+        rv_rate = vm.get("hybrid", {}).get("rule_verification_rate")
+        rv_str = f"{rv_rate:.4f}" if rv_rate is not None else "N/A"
         lines.append(
             f"| **{v}** | {vm['count']} | "
             f"{vm['decision']['accuracy']:.4f} [{acc_ci[0]:.3f}, {acc_ci[1]:.3f}] | "
             f"{vm['decision']['macro_f1']:.4f} | "
+            f"{loan_str} | "
+            f"{rv_str} | "
             f"{vm['conflict']['conflict_f1']:.4f} [{cf1_ci[0]:.3f}, {cf1_ci[1]:.3f}] | "
             f"{vm['provenance']['hallucinated_id_rate_before']:.4f} | "
             f"{vm['provenance']['provenance_integrity_rate']:.4f} | "
@@ -784,6 +970,23 @@ def generate_report(
                 f"- **LLM Scan Baseline**: hits=`{lb.get('matched_count')}`, scanned=`{lb.get('records_scanned')}`, LLM calls=`{lb.get('llm_calls')}`, tokens=`{lb.get('total_tokens')}`, latency=`{lb.get('latency_s')}s`",
             ]
         )
+
+    scale_rows = metrics_data.get("lineage_scaling", [])
+    if scale_rows:
+        lines.extend(
+            [
+                "",
+                "## Lineage Scaling (Before vs. After Graph)",
+                "",
+                "| Audit Records | Graph Calls / Tokens | Graph Recall | LLM Baseline Calls | LLM Baseline Tokens | LLM Baseline Recall |",
+                "| ---: | --- | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for sr in scale_rows:
+            lines.append(
+                f"| {sr['n_records']} | {sr['graph_calls']} / {sr['graph_tokens']} | {sr['graph_recall']:.4f} | "
+                f"{sr['llm_calls']} | {sr['llm_tokens']} | {sr['llm_recall']:.4f} |"
+            )
 
     lines.extend(["", "## What Did Not Improve (Honest Assessment)", ""])
     lines.extend(_build_what_did_not_improve(metrics_data))

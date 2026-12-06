@@ -1,0 +1,11 @@
+SYNTHETIC DEMO DATA
+applicant_id: L2
+document_type: application_form
+Date: 2025-04-12
+declared_income: 5000
+monthly_debt: 2100
+loan_amount: 300000
+property_value: 400000
+employment_years: 3
+
+Applicant L2 requests a $300,000 mortgage on a property appraised at $400,000 and declares $5,000 monthly income with $2,100 monthly debt obligations.

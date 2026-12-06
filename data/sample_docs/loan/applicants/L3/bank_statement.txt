@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L3
+document_type: bank_statement
+Date: 2025-04-13
+verified_monthly_income: 4500
+monthly_debt: 2400
+
+Checking account reflects $4,500 monthly payroll deposits and $2,400 recurring debt obligations.

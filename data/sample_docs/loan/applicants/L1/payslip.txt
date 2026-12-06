@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L1
+document_type: payslip
+Date: 2025-04-08
+payslip_count: 3
+verified_monthly_income: 8000
+
+Verified 3-month consolidated payroll statement confirms gross monthly pay is $8,000 with 5 years of continuous employment at Northstar Robotics.

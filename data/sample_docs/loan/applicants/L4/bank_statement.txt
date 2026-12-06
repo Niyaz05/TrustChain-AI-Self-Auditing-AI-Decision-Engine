@@ -1,0 +1,7 @@
+SYNTHETIC DEMO DATA
+applicant_id: L4
+document_type: bank_statement
+Date: 2025-04-14
+monthly_debt: 1800
+
+Bank statement confirms $1,800/month recurring debt payments; payroll deposit verification is absent pending employer payslips.

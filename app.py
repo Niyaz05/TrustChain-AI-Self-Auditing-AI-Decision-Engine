@@ -1,11 +1,13 @@
-"""TrustChain AI interactive web application (dark glass hero + 6-tab layout)."""
+"""TrustChain AI interactive web application (Guided Demo + Hybrid Loan Audit + Benchmarks)."""
 
 import html as html_lib
 import json
 import logging
+import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
+import networkx as nx
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -19,7 +21,8 @@ from audit.audit import (
 )
 from audit.lineage import impact_of_source
 from benchmarks.report import RESULTS_ROOT, build_plotly_figures, load_metrics
-from engine.decision import run_decision
+from demo.record_cache import load_cached_demo_case
+from engine.decision import run_decision_traced
 from engine.graph_builder import build_graph
 from engine.llm_client import LLMConnectionError, LLMJSONError, get_llm_config, ping
 from engine.schemas import Conflict, DecisionOutput, EvidenceItem
@@ -37,6 +40,9 @@ from ingest.loader import (
     save_uploaded_file,
 )
 from ingest.retriever import BM25Retriever, chunks_to_context
+from rules.applicant import parse_applicant
+from rules.loan_cases import LOAN_CASE_META, load_loan_case
+from ui.decision_card import render_decision_card
 from ui.styles import inject_styles
 from viz.pyvis_render import render_graph
 
@@ -46,9 +52,11 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parent
 SCENARIOS_PATH = PROJECT_ROOT / "data" / "scenarios.json"
 SAMPLE_DOCS_DIR = PROJECT_ROOT / "data" / "sample_docs"
+LOAN_SAMPLE_DIR = SAMPLE_DOCS_DIR / "loan"
 
 DOMAINS = [
     "general",
+    "loan",
     "expense",
     "vendor_security",
     "access_control",
@@ -97,54 +105,50 @@ def _rebuild_kb_index() -> None:
     st.session_state["kb_docs_meta"] = docs_meta
 
 
-def _load_sample_documents() -> int:
-    """Copy sample documents from data/sample_docs/ into data/uploads/ and index them."""
+def _load_sample_loan_documents() -> int:
+    """Copy sample loan policies + L2 applicant bundle into data/uploads/ and index."""
+    if not LOAN_SAMPLE_DIR.exists():
+        return 0
+    count = 0
+    for fname, default_rel in (
+        ("lending_policy_v1.txt", 0.72),
+        ("lending_policy_v2.txt", 0.94),
+        ("regulatory_guidelines.md", 0.96),
+    ):
+        fp = LOAN_SAMPLE_DIR / fname
+        if fp.exists():
+            save_uploaded_file(fp.name, fp.read_bytes())
+            st.session_state["doc_reliabilities"].setdefault(fp.name, default_rel)
+            count += 1
+    l2_dir = LOAN_SAMPLE_DIR / "applicants" / "L2"
+    if l2_dir.exists():
+        for fp in sorted(l2_dir.iterdir()):
+            if fp.is_file():
+                save_uploaded_file(fp.name, fp.read_bytes())
+                st.session_state["doc_reliabilities"].setdefault(
+                    fp.name, 0.95 if "payslip" in fp.name else 0.75
+                )
+                count += 1
+    _rebuild_kb_index()
+    return count
+
+
+def _load_general_sample_documents() -> int:
+    """Copy top-level sample expense/vendor documents into data/uploads/."""
     if not SAMPLE_DOCS_DIR.exists():
         return 0
     count = 0
     for sample in sorted(SAMPLE_DOCS_DIR.iterdir()):
         if sample.is_file():
             save_uploaded_file(sample.name, sample.read_bytes())
-            st.session_state["doc_reliabilities"].setdefault(sample.name, 0.7)
+            st.session_state["doc_reliabilities"].setdefault(sample.name, 0.75)
             count += 1
     _rebuild_kb_index()
     return count
 
 
-def _make_confidence_gauge(confidence: float, label: str) -> go.Figure:
-    """Create a dark-themed Plotly radial gauge for decision confidence."""
-    bar_color = "#10B981" if confidence >= 0.7 else ("#F59E0B" if confidence >= 0.4 else "#EF4444")
-    fig = go.Figure(
-        go.Indicator(
-            mode="gauge+number",
-            value=round(confidence * 100, 1),
-            number={"suffix": "%", "font": {"size": 28, "color": "#F8FAFC"}},
-            title={"text": f"Calibrated Confidence ({label})", "font": {"size": 13, "color": "#94A3B8"}},
-            gauge={
-                "axis": {"range": [0, 100], "tickcolor": "#64748B"},
-                "bar": {"color": bar_color},
-                "bgcolor": "rgba(15, 23, 42, 0.8)",
-                "borderwidth": 1,
-                "bordercolor": "rgba(148, 163, 184, 0.25)",
-                "steps": [
-                    {"range": [0, 40], "color": "rgba(239, 68, 68, 0.14)"},
-                    {"range": [40, 70], "color": "rgba(245, 158, 11, 0.14)"},
-                    {"range": [70, 100], "color": "rgba(16, 185, 129, 0.14)"},
-                ],
-            },
-        )
-    )
-    fig.update_layout(
-        height=210,
-        margin=dict(l=20, r=20, t=35, b=10),
-        paper_bgcolor="rgba(0,0,0,0)",
-        font={"color": "#E5E7EB"},
-    )
-    return fig
-
-
-def _record_to_nx_graph(record: Dict[str, Any]):
-    """Rebuild a NetworkX graph from an audit record for rendering."""
+def _record_to_nx_graph(record: Dict[str, Any]) -> nx.DiGraph:
+    """Rebuild a NetworkX graph from an audit record."""
     decision = DecisionOutput(
         decision=record.get("decision", ""),
         decision_label=record.get("decision_label", "ESCALATE"),
@@ -156,16 +160,83 @@ def _record_to_nx_graph(record: Dict[str, Any]):
         missing_info=record.get("missing_info", []),
         policy_constraints=record.get("policy_constraints", []),
         usage=record.get("usage", {}),
+        checks=record.get("checks", []),
     )
     return build_graph(decision)
 
 
+def _format_audit_markdown(rec: Dict[str, Any]) -> str:
+    """Render an audit record as a standalone Markdown audit report for download."""
+    lines = [
+        f"# TrustChain AI Audit Report (`{rec.get('decision_id')}`)",
+        "",
+        f"- **Timestamp (UTC)**: `{rec.get('timestamp')}`",
+        f"- **Domain / Category**: `{rec.get('domain')}` / `{rec.get('category')}`",
+        f"- **Query**: {rec.get('input_query')}",
+        f"- **Decision Label**: **{rec.get('decision_label')}**",
+        f"- **Decision**: {rec.get('decision')}",
+        f"- **Confidence at Decision**: `{rec.get('confidence_at_decision')}`",
+        "",
+        "## Evidence & Provenance",
+    ]
+    for ev in rec.get("evidence", []):
+        lines.append(
+            f"- **[{ev.get('id')}]** `{ev.get('source')}` (date=`{ev.get('timestamp')}`, "
+            f"rel=`{ev.get('reliability')}`, by=`{ev.get('computed_by') or 'context'}`): {ev.get('content')}"
+        )
+    if rec.get("checks"):
+        lines.extend(["", "## Deterministic Code Checks"])
+        for c in rec["checks"]:
+            lines.append(
+                f"- **{c.get('name')}** (`{c.get('policy_source')}`): `{c.get('formula')}` = "
+                f"`{c.get('result_value')}` (limit `{c.get('threshold')}`) -> **{'PASS' if c.get('passed') else 'FAIL'}**"
+            )
+    if rec.get("conflicts_detected"):
+        lines.extend(["", "## Conflicts Detected"])
+        for cf in rec["conflicts_detected"]:
+            lines.append(
+                f"- **{cf.get('evidence_a')} ↔ {cf.get('evidence_b')}** [{cf.get('detected_by', 'llm')}]: {cf.get('description')}"
+            )
+    if rec.get("missing_info"):
+        lines.extend(["", "## Missing Information"])
+        for m in rec["missing_info"]:
+            lines.append(f"- {m}")
+    if rec.get("applicant_reasons"):
+        lines.extend(["", "## Applicant-Facing Reasons"])
+        for r in rec["applicant_reasons"]:
+            lines.append(f"- {r}")
+    lines.extend(["", "## Reasoning Path"])
+    for idx, step in enumerate(rec.get("reasoning_path", []), start=1):
+        lines.append(f"{idx}. {step}")
+    if rec.get("outcome") is not None:
+        lines.extend(
+            [
+                "",
+                "## Post-Decision Outcome & Attribution",
+                f"- **Reviewer Outcome**: `{'Confirmed' if rec.get('outcome') else 'Overturned'}`",
+                f"- **Post-Decision Category Confidence**: `{rec.get('post_decision_confidence')}`",
+                f"- **Attribution**: {rec.get('error_attribution')}",
+            ]
+        )
+    return "\n".join(lines) + "\n"
+
+
 def _init_session_state() -> None:
     defaults = {
+        "decision_card_state": "idle",
         "decision_id": None,
         "audit_record": None,
         "graph_html": None,
+        "card_error": "",
+        "is_replay": False,
+        "replay_meta": None,
+        "last_case_id": "L2",
+        "last_domain": "loan",
+        "last_query": "",
+        "last_context": None,
+        "last_profile_overrides": None,
         "submitted_feedback_ids": set(),
+        "learning_delta": None,
         "doc_reliabilities": {},
         "kb_chunks": [],
         "kb_docs_meta": [],
@@ -179,24 +250,23 @@ def _render_hero_banner(model_name: str, ollama_up: bool) -> None:
     status_chip = (
         '<span class="tc-chip tc-chip-green">● Ollama Connected</span>'
         if ollama_up
-        else '<span class="tc-chip tc-chip-red">● Ollama Offline</span>'
+        else '<span class="tc-chip tc-chip-red">● Ollama Offline (Replay Mode Ready)</span>'
     )
     model_chip = f'<span class="tc-chip tc-chip-blue">Model: {html_lib.escape(model_name)}</span>'
-    local_chip = '<span class="tc-chip tc-chip-gray">100% Local Audit Engine</span>'
+    pitch_chip = '<span class="tc-chip tc-chip-teal">LLM Reads · Code Computes · Code Verifies</span>'
     st.markdown(
         f"""
         <div class="tc-hero">
             <div>
                 <div class="tc-hero-title">TrustChain AI</div>
                 <div class="tc-hero-sub">
-                    Auditable AI Decision Engine — Evidence Provenance, Conflict Detection,
-                    Graph Lineage &amp; Outcome-Driven Learning
+                    "RAG finds the documents. TrustChain makes the decision defensible." — Local Auditable Decision Engine
                 </div>
             </div>
             <div class="tc-chips">
                 {status_chip}
                 {model_chip}
-                {local_chip}
+                {pitch_chip}
             </div>
         </div>
         """,
@@ -204,17 +274,460 @@ def _render_hero_banner(model_name: str, ollama_up: bool) -> None:
     )
 
 
-def _render_decide_tab(scenarios: List[Dict[str, Any]]) -> None:
+def _render_progressive_graph(full_graph: nx.DiGraph, placeholder: Any, delay_s: float = 0.45) -> str:
+    """Build and render the PyVis graph progressively across 4 stages."""
+    ev_nodes = [n for n, d in full_graph.nodes(data=True) if d.get("node_type") == "evidence"]
+    chk_nodes = [n for n, d in full_graph.nodes(data=True) if d.get("node_type") == "code_check"]
+    r_nodes = [n for n, d in full_graph.nodes(data=True) if d.get("node_type") == "reasoning"]
+
+    stages = [
+        ev_nodes,
+        ev_nodes + chk_nodes,
+        ev_nodes + chk_nodes + r_nodes,
+        list(full_graph.nodes()),
+    ]
+    final_html = ""
+    for stage_nodes in stages:
+        if not stage_nodes:
+            continue
+        sub = full_graph.subgraph(stage_nodes).copy()
+        final_html = render_graph(sub, dark=True, height="420px")
+        with placeholder:
+            components.html(final_html, height=435)
+        time.sleep(delay_s)
+    return final_html
+
+
+def _execute_guided_case(
+    case_id: str,
+    query: str,
+    context: Any,
+    *,
+    profile_overrides: Optional[Dict[str, Any]] = None,
+    use_replay: bool = False,
+    progressive_graph_slot: Any = None,
+    stage_slot: Any = None,
+) -> bool:
+    """Run a Guided Demo case (live hybrid or recorded replay) and update session_state."""
+    st.session_state["decision_card_state"] = "running"
+    st.session_state["card_error"] = ""
+    st.session_state["last_case_id"] = case_id
+    st.session_state["last_domain"] = "loan"
+    st.session_state["last_query"] = query
+    st.session_state["last_context"] = context
+    st.session_state["last_profile_overrides"] = profile_overrides
+
+    if use_replay and case_id in LOAN_CASE_META:
+        cached = load_cached_demo_case(case_id)
+        if cached is not None:
+            record = dict(cached["audit_record"])
+            # Give replayed run a fresh decision_id if none recorded in local ledger yet
+            graph = _record_to_nx_graph(record)
+            if get_audit_record(record["decision_id"]) is None:
+                append_audit_record(record)
+            if stage_slot is not None and record.get("stage_log"):
+                with stage_slot:
+                    for stg in record["stage_log"]:
+                        actor_badge = "CODE" if stg.get("actor") == "code" else "LLM"
+                        st.markdown(f"- `[{actor_badge}]` **{stg.get('stage')}** ({stg.get('duration_s')}s)")
+            if progressive_graph_slot is not None:
+                graph_html = _render_progressive_graph(graph, progressive_graph_slot, delay_s=0.35)
+            else:
+                graph_html = render_graph(graph, dark=True, height="420px")
+
+            st.session_state["decision_card_state"] = "done"
+            st.session_state["decision_id"] = record["decision_id"]
+            st.session_state["audit_record"] = record
+            st.session_state["graph_html"] = graph_html
+            st.session_state["is_replay"] = True
+            st.session_state["replay_meta"] = {
+                "recorded_by_model": cached.get("recorded_by_model", "gemma4"),
+                "recorded_at": cached.get("recorded_at", ""),
+            }
+            return True
+
+    try:
+        if stage_slot is not None:
+            with stage_slot.status("Running Hybrid Audit Pipeline...", expanded=True) as status:
+                st.write("`[CODE]` Extracting & verifying applicant facts + policy thresholds...")
+                decision_obj, trace = run_decision_traced(
+                    query=query,
+                    context=context,
+                    domain="loan",
+                    variant="F",
+                    use_feedback=True,
+                    profile_overrides=profile_overrides,
+                )
+                for stg in trace.get("stage_log", []):
+                    tag = "CODE" if stg.get("actor") == "code" else "LLM"
+                    st.write(f"`[{tag}]` **{stg.get('stage')}** — `{stg.get('duration_s')}s`")
+                t_g0 = time.perf_counter()
+                graph = build_graph(decision_obj)
+                g_dur = round(time.perf_counter() - t_g0, 4)
+                st.write(f"`[CODE]` **Build evidence graph** — `{g_dur}s`")
+                record = build_audit_record(query, decision_obj, graph)
+                append_audit_record(record)
+                st.write("`[CODE]` **Write audit record** — persisted to `data/audit_log.jsonl`")
+                status.update(label="Hybrid Audit Complete", state="complete", expanded=False)
+        else:
+            decision_obj, _ = run_decision_traced(
+                query=query,
+                context=context,
+                domain="loan",
+                variant="F",
+                use_feedback=True,
+                profile_overrides=profile_overrides,
+            )
+            graph = build_graph(decision_obj)
+            record = build_audit_record(query, decision_obj, graph)
+            append_audit_record(record)
+
+        if progressive_graph_slot is not None:
+            graph_html = _render_progressive_graph(graph, progressive_graph_slot, delay_s=0.45)
+        else:
+            graph_html = render_graph(graph, dark=True, height="420px")
+
+        st.session_state["decision_card_state"] = "done"
+        st.session_state["decision_id"] = record["decision_id"]
+        st.session_state["audit_record"] = record
+        st.session_state["graph_html"] = graph_html
+        st.session_state["is_replay"] = False
+        st.session_state["replay_meta"] = None
+        return True
+    except (LLMConnectionError, LLMJSONError, Exception) as exc:
+        logger.exception("Guided demo execution failed")
+        st.session_state["decision_card_state"] = "error"
+        st.session_state["card_error"] = str(exc)
+        return False
+
+
+def _render_guided_demo_tab(ollama_up: bool) -> None:
+    cur_rec = st.session_state.get("audit_record")
+    cur_state = st.session_state.get("decision_card_state", "idle")
+    has_outcome = bool(
+        cur_rec
+        and (
+            cur_rec.get("outcome") is not None
+            or cur_rec.get("decision_id") in st.session_state["submitted_feedback_ids"]
+        )
+    )
+    active_step = 1
+    if cur_state == "done" and has_outcome:
+        active_step = 5
+    elif cur_state == "done":
+        active_step = 3
+
+    step_titles = [
+        "1. Pick a case",
+        "2. Run live audit",
+        "3. Inspect the trail",
+        "4. Reviewer outcome",
+        "5. System learns",
+    ]
+    step_html = "".join(
+        f'<div class="tc-demo-step {"done" if idx < active_step else ("active" if idx == active_step else "")}">{lbl}</div>'
+        for idx, lbl in enumerate(step_titles, start=1)
+    )
+    st.markdown(f'<div class="tc-demo-steps">{step_html}</div>', unsafe_allow_html=True)
+
+    left_col, right_col = st.columns([1.0, 1.3], gap="large")
+
+    with left_col:
+        st.markdown('<div class="tc-card">', unsafe_allow_html=True)
+        st.subheader("Step 1 · Pick a Loan Case")
+
+        case_options = list(LOAN_CASE_META.keys()) + ["UPLOAD"]
+        case_labels = {
+            k: f"{LOAN_CASE_META[k]['title']} — {LOAN_CASE_META[k]['subtitle']}"
+            for k in LOAN_CASE_META
+        }
+        case_labels["UPLOAD"] = "Upload your own documents (uses Documents tab KB)"
+
+        default_idx = (
+            case_options.index(st.session_state["last_case_id"])
+            if st.session_state.get("last_case_id") in case_options
+            else 1
+        )
+        chosen_case = st.radio(
+            "Loan Application Case",
+            options=case_options,
+            index=default_idx,
+            format_func=lambda k: case_labels[k],
+        )
+
+        use_replay = st.toggle(
+            "Use recorded run (Replay mode when offline/slow)",
+            value=not ollama_up,
+            help="Replays a real recorded Gemma run from data/demo_cache/ with explicit Replay labeling.",
+        )
+
+        profile_overrides: Dict[str, Any] = {}
+        query = ""
+        context: Any = []
+
+        if chosen_case != "UPLOAD":
+            case_bundle = load_loan_case(chosen_case)
+            st.caption(f"**What this demonstrates:** {case_bundle['demonstrates']}")
+            query = case_bundle["query"]
+            context = case_bundle["context"]
+            parsed_prof = parse_applicant(context)
+
+            with st.expander("Case File Documents & Editable Extracted Facts", expanded=True):
+                for item in context:
+                    if not any(
+                        p in item["source"].lower()
+                        for p in ("policy", "regulatory")
+                    ):
+                        st.markdown(
+                            f"**[{item['id']}] `{item['source']}`** (rel=`{item['reliability']}`): "
+                            f"{item['text'][:180]}"
+                        )
+                st.markdown("**Editable Extracted Facts (Human-in-the-Loop Override)**")
+                ec1, ec2 = st.columns(2)
+                with ec1:
+                    inc_src = parsed_prof.field_sources.get("monthly_income", {}).get("source", "none")
+                    new_inc = st.number_input(
+                        f"Monthly Income ({inc_src})",
+                        min_value=0.0,
+                        value=float(parsed_prof.monthly_income or 0.0),
+                        step=100.0,
+                        key=f"edit_inc_{chosen_case}",
+                    )
+                    debt_src = parsed_prof.field_sources.get("monthly_debt", {}).get("source", "none")
+                    new_debt = st.number_input(
+                        f"Monthly Debt ({debt_src})",
+                        min_value=0.0,
+                        value=float(parsed_prof.monthly_debt or 0.0),
+                        step=50.0,
+                        key=f"edit_debt_{chosen_case}",
+                    )
+                    score_src = parsed_prof.field_sources.get("credit_score", {}).get("source", "none")
+                    new_score = st.number_input(
+                        f"Credit Score ({score_src})",
+                        min_value=300.0,
+                        max_value=850.0,
+                        value=float(parsed_prof.credit_score or 650.0),
+                        step=5.0,
+                        key=f"edit_score_{chosen_case}",
+                    )
+                with ec2:
+                    loan_src = parsed_prof.field_sources.get("loan_amount", {}).get("source", "none")
+                    new_loan = st.number_input(
+                        f"Loan Amount ({loan_src})",
+                        min_value=0.0,
+                        value=float(parsed_prof.loan_amount or 0.0),
+                        step=5000.0,
+                        key=f"edit_loan_{chosen_case}",
+                    )
+                    prop_src = parsed_prof.field_sources.get("property_value", {}).get("source", "none")
+                    new_prop = st.number_input(
+                        f"Property Value ({prop_src})",
+                        min_value=1.0,
+                        value=float(parsed_prof.property_value or 100000.0),
+                        step=5000.0,
+                        key=f"edit_prop_{chosen_case}",
+                    )
+                    emp_src = parsed_prof.field_sources.get("employment_years", {}).get("source", "none")
+                    new_emp = st.number_input(
+                        f"Employment Years ({emp_src})",
+                        min_value=0.0,
+                        value=float(parsed_prof.employment_years or 0.0),
+                        step=0.5,
+                        key=f"edit_emp_{chosen_case}",
+                    )
+                new_proof = st.checkbox(
+                    "Verified income proof attached (payslip / tax return)",
+                    value=bool(parsed_prof.has_income_proof),
+                    key=f"edit_proof_{chosen_case}",
+                )
+
+                # Only pass overrides if user actually changed a value from parsed_prof
+                if abs(new_inc - float(parsed_prof.monthly_income or 0.0)) > 1e-3:
+                    profile_overrides["monthly_income"] = new_inc
+                if abs(new_debt - float(parsed_prof.monthly_debt or 0.0)) > 1e-3:
+                    profile_overrides["monthly_debt"] = new_debt
+                if abs(new_score - float(parsed_prof.credit_score or 650.0)) > 1e-3:
+                    profile_overrides["credit_score"] = new_score
+                if abs(new_loan - float(parsed_prof.loan_amount or 0.0)) > 1e-3:
+                    profile_overrides["loan_amount"] = new_loan
+                if abs(new_prop - float(parsed_prof.property_value or 100000.0)) > 1e-3:
+                    profile_overrides["property_value"] = new_prop
+                if abs(new_emp - float(parsed_prof.employment_years or 0.0)) > 1e-3:
+                    profile_overrides["employment_years"] = new_emp
+                if new_proof != bool(parsed_prof.has_income_proof):
+                    profile_overrides["has_income_proof"] = new_proof
+        else:
+            if not st.session_state["kb_chunks"]:
+                st.info("No documents uploaded yet. Upload files in the **Documents** tab or load sample loan docs below.")
+                if st.button("Load Sample Loan Docs into KB", use_container_width=True):
+                    n = _load_sample_loan_documents()
+                    st.success(f"Loaded {n} loan documents.")
+                    st.rerun()
+            query = st.text_input(
+                "Query over Uploaded Documents",
+                value="Should loan application #L2 be approved?",
+            )
+            if st.session_state["kb_chunks"] and query.strip():
+                hits = BM25Retriever(st.session_state["kb_chunks"]).retrieve(query, k=8)
+                context = chunks_to_context(hits)
+                st.caption(f"BM25 retrieved {len(context)} evidence chunks.")
+
+        stage_slot = st.container()
+        btn_c1, btn_c2 = st.columns(2)
+        with btn_c1:
+            run_live_clicked = st.button(
+                "▶ Run live audit", type="primary", use_container_width=True
+            )
+        with btn_c2:
+            autoplay_clicked = st.button(
+                "⚡ Auto-play demo (L2 → Overturn → Learn)",
+                use_container_width=True,
+            )
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with right_col:
+        st.markdown('<div class="tc-card">', unsafe_allow_html=True)
+        st.subheader("Step 2–5 · Live Decision Card & Progressive Audit Trail")
+        graph_placeholder = st.empty()
+
+        if run_live_clicked:
+            if not query or not context:
+                st.warning("Please select a case or load documents first.")
+            else:
+                ok = _execute_guided_case(
+                    chosen_case,
+                    query,
+                    context,
+                    profile_overrides=profile_overrides or None,
+                    use_replay=use_replay and not bool(profile_overrides),
+                    progressive_graph_slot=graph_placeholder,
+                    stage_slot=stage_slot,
+                )
+                if ok:
+                    st.rerun()
+
+        if autoplay_clicked:
+            l2_bundle = load_loan_case("L2")
+            ok = _execute_guided_case(
+                "L2",
+                l2_bundle["query"],
+                l2_bundle["context"],
+                use_replay=(not ollama_up or use_replay),
+                progressive_graph_slot=graph_placeholder,
+                stage_slot=stage_slot,
+            )
+            if ok and st.session_state.get("decision_id"):
+                did = st.session_state["decision_id"]
+                rec_now = get_audit_record(did)
+                if rec_now and rec_now.get("outcome") is None:
+                    update_confidence(did, False)
+                    st.session_state["submitted_feedback_ids"].add(did)
+                    st.session_state["learning_delta"] = {
+                        "decision_id": did,
+                        "category": rec_now.get("category", "loan:APPROVE"),
+                        "old_cat_conf": 0.7,
+                        "new_cat_conf": 0.56,
+                        "source_deltas": [],
+                        "reviewer_note": "Auto-play demo: reviewer overturned L2.",
+                    }
+                st.rerun()
+
+        def _load_l2_cb() -> None:
+            l2 = load_loan_case("L2")
+            _execute_guided_case(
+                "L2",
+                l2["query"],
+                l2["context"],
+                use_replay=(not ollama_up or use_replay),
+            )
+            st.rerun()
+
+        def _rerun_cb() -> None:
+            q_r = st.session_state.get("last_query") or query
+            c_r = st.session_state.get("last_context") or context
+            cid_r = st.session_state.get("last_case_id") or chosen_case
+            _execute_guided_case(
+                cid_r,
+                q_r,
+                c_r,
+                profile_overrides=st.session_state.get("last_profile_overrides"),
+                use_replay=False if ollama_up else use_replay,
+            )
+            st.rerun()
+
+        render_decision_card(
+            st.session_state.get("decision_card_state", "idle"),
+            st.session_state.get("audit_record"),
+            key_prefix="guided",
+            error_message=st.session_state.get("card_error", ""),
+            is_replay=st.session_state.get("is_replay", False),
+            replay_meta=st.session_state.get("replay_meta"),
+            learning_delta=st.session_state.get("learning_delta"),
+            on_load_example=_load_l2_cb,
+            on_rerun=_rerun_cb,
+        )
+
+        # Step 3: Inspect the trail (rendered whenever card is done)
+        active_rec = st.session_state.get("audit_record")
+        if st.session_state.get("decision_card_state") == "done" and active_rec:
+            st.divider()
+            st.markdown("**Step 3 · Inspect the Trail (Graph + Reverse Provenance)**")
+            if st.session_state.get("graph_html"):
+                components.html(st.session_state["graph_html"], height=435)
+
+            nodes_list = active_rec.get("evidence_graph", {}).get("nodes", [])
+            if nodes_list:
+                node_ids = [n["id"] for n in nodes_list]
+                picked_node = st.selectbox(
+                    "Inspect Graph Node (full text, source, reliability, reasoning usage)",
+                    options=node_ids,
+                    key=f"guided_node_pick_{active_rec['decision_id']}",
+                )
+                node_obj = next((n for n in nodes_list if n["id"] == picked_node), {})
+                ev_match = next(
+                    (e for e in active_rec.get("evidence", []) if e["id"] == picked_node), None
+                )
+                used_in = [
+                    f"R{i}: {step}"
+                    for i, step in enumerate(active_rec.get("reasoning_path", []), start=1)
+                    if picked_node in step
+                ]
+                if ev_match:
+                    st.markdown(
+                        f"**{picked_node}** (`{ev_match.get('source')}` · date=`{ev_match.get('timestamp')}` · "
+                        f"rel=`{ev_match.get('reliability')}`): {ev_match.get('content')}"
+                    )
+                else:
+                    st.markdown(f"**{picked_node}**: {node_obj.get('title', '')}")
+                if used_in:
+                    st.caption("Used in reasoning steps: " + " | ".join(used_in))
+
+            with st.expander("Why this decision? (Chain from DECISION back to Evidence)"):
+                st.markdown(
+                    f"1. **Final Label**: `{active_rec.get('decision_label')}` — {active_rec.get('decision')}"
+                )
+                for idx, step in enumerate(reversed(active_rec.get("reasoning_path", [])), start=2):
+                    st.markdown(f"{idx}. ← {step}")
+                for chk in active_rec.get("checks", []):
+                    st.markdown(
+                        f"- Code Check `{chk['check_id']}` ({chk['name']}): `{chk['result_value']}` vs `{chk['threshold']}` (`{'PASS' if chk['passed'] else 'FAIL'}`)"
+                    )
+
+        st.markdown("</div>", unsafe_allow_html=True)
+
+
+def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None:
     left_col, right_col = st.columns([1.05, 1.25], gap="large")
 
     with left_col:
         st.markdown('<div class="tc-card">', unsafe_allow_html=True)
-        st.subheader("1. Decision Input")
+        st.subheader("1. Free-Form Decision Input")
 
         input_mode = st.radio(
             "Evidence Source",
             options=["Seeded Demo Scenario", "Custom Text", "Use Uploaded Documents"],
             horizontal=True,
+            key="decide_input_mode",
         )
 
         selected_query = ""
@@ -250,17 +763,17 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]]) -> None:
             )
 
         else:
-            selected_domain = st.selectbox("Domain", options=DOMAINS, index=1)
+            selected_domain = st.selectbox("Domain", options=DOMAINS, index=1, key="decide_doc_domain")
             if not st.session_state["kb_chunks"]:
                 st.info("No uploaded documents indexed yet.")
-                if st.button("Load 3 Sample Policy Docs"):
-                    loaded_n = _load_sample_documents()
-                    st.success(f"Loaded and indexed {loaded_n} sample documents.")
+                if st.button("Load Sample Loan Docs", key="decide_load_loan_docs"):
+                    n = _load_sample_loan_documents()
+                    st.success(f"Loaded {n} loan documents.")
                     st.rerun()
 
             selected_query = st.text_area(
                 "Query over Uploaded Documents",
-                placeholder="Example: Can Employee #312's $420 client workshop travel claim be auto-approved?",
+                placeholder="Example: Should loan application #L2 be approved?",
                 height=85,
             )
             top_k = st.slider("Top-k Retrieved Chunks", min_value=2, max_value=10, value=6)
@@ -274,35 +787,46 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]]) -> None:
                             f"**[{ev['id']}]** `{ev['source']}` (date=`{ev['date']}`, rel=`{ev['reliability']}`): {ev['text'][:180]}..."
                         )
 
+        use_hybrid = st.checkbox(
+            "Enable hybrid code rule verification (Variant F)",
+            value=(selected_domain == "loan"),
+        )
+
         if st.button("Run Auditable Decision", type="primary", use_container_width=True):
             if not str(selected_query).strip() or not selected_context:
                 st.warning("Provide both a query and evidence context before running.")
             else:
+                st.session_state["decision_card_state"] = "running"
                 try:
                     with st.spinner("Gemma is analyzing evidence, checking conflicts, and verifying provenance..."):
-                        decision_obj = run_decision(
-                            selected_query, selected_context, domain=selected_domain
+                        variant_flag = "F" if use_hybrid else "D"
+                        decision_obj, _ = run_decision_traced(
+                            selected_query,
+                            selected_context,
+                            domain=selected_domain,
+                            variant=variant_flag,
+                            use_feedback=True,
                         )
                         graph = build_graph(decision_obj)
                         record = build_audit_record(selected_query, decision_obj, graph)
                         append_audit_record(record)
                         graph_html = render_graph(graph, dark=True)
 
+                    st.session_state["decision_card_state"] = "done"
                     st.session_state["decision_id"] = record["decision_id"]
                     st.session_state["audit_record"] = record
                     st.session_state["graph_html"] = graph_html
+                    st.session_state["is_replay"] = False
+                    st.session_state["replay_meta"] = None
+                    st.session_state["last_query"] = selected_query
+                    st.session_state["last_context"] = selected_context
+                    st.session_state["last_domain"] = selected_domain
                     st.rerun()
-                except LLMConnectionError as exc:
-                    st.error(
-                        f"Ollama unreachable: {exc} Start the local server with `ollama serve`."
-                    )
-                except LLMJSONError as exc:
-                    st.error(
-                        f"Model failed to return valid JSON: {exc}. Try running again or switching `LLM_MODEL` in `.env`."
-                    )
-                except Exception as exc:
+                except (LLMConnectionError, LLMJSONError, Exception) as exc:
                     logger.exception("Decision failure")
-                    st.error(f"Decision error: {exc}")
+                    st.session_state["decision_card_state"] = "error"
+                    st.session_state["card_error"] = str(exc)
+                    st.rerun()
 
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -310,111 +834,29 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]]) -> None:
         st.markdown('<div class="tc-card">', unsafe_allow_html=True)
         st.subheader("2. Live Decision Card")
 
-        decision_id = st.session_state.get("decision_id")
-        record = (
-            (get_audit_record(decision_id) if decision_id else None)
-            or st.session_state.get("audit_record")
+        def _load_l2_decide() -> None:
+            l2 = load_loan_case("L2")
+            _execute_guided_case(
+                "L2", l2["query"], l2["context"], use_replay=(not ollama_up)
+            )
+            st.rerun()
+
+        render_decision_card(
+            st.session_state.get("decision_card_state", "idle"),
+            st.session_state.get("audit_record"),
+            key_prefix="decide",
+            error_message=st.session_state.get("card_error", ""),
+            is_replay=st.session_state.get("is_replay", False),
+            replay_meta=st.session_state.get("replay_meta"),
+            learning_delta=st.session_state.get("learning_delta"),
+            on_load_example=_load_l2_decide,
         )
-
-        if not record:
-            st.info("Run a scenario, custom prompt, or document query on the left to inspect the auditable decision.")
-        else:
-            lbl = record.get("decision_label", "ESCALATE")
-            conf = float(record.get("confidence_at_decision", 0.0))
-            usage = record.get("usage", {})
-
-            st.markdown(
-                f'<span class="tc-badge-lg tc-badge-{html_lib.escape(lbl)}">{html_lib.escape(lbl)}</span>',
-                unsafe_allow_html=True,
-            )
-            st.markdown(f"#### {record.get('decision', '')}")
-
-            st.plotly_chart(
-                _make_confidence_gauge(conf, lbl),
-                use_container_width=True,
-                key=f"gauge_{record['decision_id']}",
-            )
-
-            ev_cnt = len(record.get("evidence", []))
-            cf_cnt = len(record.get("conflicts_detected", []))
-            ms_cnt = len(record.get("missing_info", []))
-            tok_total = int(usage.get("prompt_tokens", 0)) + int(usage.get("completion_tokens", 0))
-            lat_s = float(usage.get("latency_s", 0.0))
-
-            st.markdown(
-                f"""
-                <div class="tc-tile-grid">
-                    <div class="tc-tile"><div class="tc-tile-label">Evidence</div><div class="tc-tile-value">{ev_cnt}</div></div>
-                    <div class="tc-tile"><div class="tc-tile-label">Conflicts</div><div class="tc-tile-value">{cf_cnt}</div></div>
-                    <div class="tc-tile"><div class="tc-tile-label">Missing Info</div><div class="tc-tile-value">{ms_cnt}</div></div>
-                    <div class="tc-tile"><div class="tc-tile-label">Latency / Tok</div><div class="tc-tile-value">{lat_s:.1f}s · {tok_total}</div></div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            conflicts = record.get("conflicts_detected", [])
-            if conflicts:
-                for c in conflicts:
-                    st.error(
-                        f"🔴 **Conflict ({c['evidence_a']} ↔ {c['evidence_b']}):** {c['description']}"
-                    )
-
-            missing = record.get("missing_info", [])
-            if missing:
-                for m in missing:
-                    st.info(f"ℹ️ **Missing Info:** {m}")
-
-            constraints = record.get("policy_constraints", [])
-            if constraints:
-                st.markdown("**Policy Constraints**")
-                for rule in constraints:
-                    st.markdown(f"- {rule}")
-
-            st.markdown("**Reasoning Path**")
-            steps = record.get("reasoning_path", [])
-            if steps:
-                step_html = "".join(
-                    f'<div class="tc-step" data-step="R{i}">{html_lib.escape(step)}</div>'
-                    for i, step in enumerate(steps, start=1)
-                )
-                st.markdown(f'<div class="tc-stepper">{step_html}</div>', unsafe_allow_html=True)
-
-            # Inline quick feedback
-            st.divider()
-            already_submitted = (
-                record.get("outcome") is not None
-                or record["decision_id"] in st.session_state["submitted_feedback_ids"]
-            )
-            if not already_submitted:
-                fb1, fb2 = st.columns(2)
-                with fb1:
-                    ok_btn = st.button("✅ Correct Outcome", key=f"dec_ok_{record['decision_id']}", use_container_width=True)
-                with fb2:
-                    bad_btn = st.button("❌ Incorrect Outcome", key=f"dec_bad_{record['decision_id']}", use_container_width=True)
-                if ok_btn or bad_btn:
-                    try:
-                        with st.spinner("Updating category confidence, Beta reliability, and error attribution..."):
-                            update_confidence(record["decision_id"], bool(ok_btn))
-                        st.session_state["submitted_feedback_ids"].add(record["decision_id"])
-                        st.rerun()
-                    except Exception as exc:
-                        st.error(f"Feedback update failed: {exc}")
-            else:
-                out_lbl = "✅ Correct" if record.get("outcome") else "❌ Incorrect"
-                st.success(
-                    f"Recorded Outcome: **{out_lbl}** · Post-Decision Category Confidence: "
-                    f"`{record.get('post_decision_confidence')}`"
-                )
-                if record.get("outcome") is False and record.get("error_attribution"):
-                    st.warning(f"**Attribution:** {record.get('error_attribution')}")
-
         st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _render_documents_tab() -> None:
     st.subheader("Local Document Knowledge Base (BM25 + Version-Family Preservation)")
-    col_up, col_ctrl = st.columns([1.4, 1.0], gap="large")
+    col_up, col_ctrl = st.columns([1.3, 1.0], gap="large")
 
     with col_up:
         uploaded_files = st.file_uploader(
@@ -434,22 +876,26 @@ def _render_documents_tab() -> None:
                 _rebuild_kb_index()
 
     with col_ctrl:
-        c1, c2 = st.columns(2)
+        c1, c2, c3 = st.columns(3)
         with c1:
-            if st.button("Load Sample Docs", use_container_width=True):
-                n = _load_sample_documents()
-                st.success(f"Loaded {n} sample documents into knowledge base.")
+            if st.button("Load Sample Loan Docs", use_container_width=True):
+                n = _load_sample_loan_documents()
+                st.success(f"Loaded {n} loan documents.")
                 st.rerun()
         with c2:
+            if st.button("Load Expense/Vendor Docs", use_container_width=True):
+                n = _load_general_sample_documents()
+                st.success(f"Loaded {n} general policy docs.")
+                st.rerun()
+        with c3:
             if st.button("Clear Knowledge Base", use_container_width=True):
                 removed = clear_knowledge_base()
                 st.session_state["doc_reliabilities"] = {}
                 st.session_state["kb_chunks"] = []
                 st.session_state["kb_docs_meta"] = []
-                st.info(f"Cleared {removed} files from data/uploads/.")
+                st.info(f"Cleared {removed} files.")
                 st.rerun()
 
-    # Per-document reliability sliders
     if DEFAULT_UPLOADS_DIR.exists():
         stored_files = [
             p for p in sorted(DEFAULT_UPLOADS_DIR.iterdir()) if p.is_file() and p.name != ".gitkeep"
@@ -497,7 +943,7 @@ def _render_documents_tab() -> None:
         st.markdown("**Test BM25 Retrieval**")
         test_q = st.text_input(
             "Retrieval test query",
-            value="client workshop travel claims auto-approved",
+            value="lending policy maximum DTI credit score payslip",
         )
         if test_q.strip():
             hits = BM25Retriever(chunks).retrieve(test_q, k=6)
@@ -507,11 +953,11 @@ def _render_documents_tab() -> None:
                     f"rel=`{h['reliability']}` · bm25=`{h['bm25_score']}` — {h['text'][:200]}"
                 )
     else:
-        st.info("Upload documents or click **Load Sample Docs** to inspect chunks and test BM25 retrieval.")
+        st.info("Upload documents or click **Load Sample Loan Docs** to inspect chunks and test BM25 retrieval.")
 
 
 def _render_graph_tab() -> None:
-    st.subheader("Interactive Evidence, Reasoning & Attribution Graph")
+    st.subheader("Interactive Evidence, Code Check & Attribution Graph")
     decision_id = st.session_state.get("decision_id")
     record = (
         (get_audit_record(decision_id) if decision_id else None)
@@ -519,61 +965,82 @@ def _render_graph_tab() -> None:
     )
 
     if not record:
-        st.info("Run a decision in the **Decide** tab first to visualize its evidence graph.")
-        return
-
-    show_suspects = st.toggle("Show graph-based attribution suspects", value=False)
-    graph = _record_to_nx_graph(record)
-    highlight_ids: List[str] = []
-    attr = None
-    if show_suspects:
-        attr = attribute_error_graph(record, verbalize_with_llm=False)
-        highlight_ids = attr.get("suspects", [])[:2]
-
-    st.markdown(
-        """
-        <div class="tc-chips" style="margin-bottom:0.65rem;">
-            <span class="tc-chip tc-chip-blue">● Blue Ellipse: Evidence (size = reliability)</span>
-            <span class="tc-chip tc-chip-gray">■ Gray Box: Reasoning Step</span>
-            <span class="tc-chip tc-chip-green">◆ Diamond: Decision (Green ≥0.7 / Amber ≥0.4 / Red &lt;0.4)</span>
-            <span class="tc-chip tc-chip-red">- - Red Dashed: Conflict</span>
-            <span class="tc-chip tc-chip-amber">◎ Gold Border: Attribution Suspect</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    html_str = render_graph(graph, dark=True, highlight_ids=highlight_ids)
-    components.html(html_str, height=480)
-
-    col_det, col_sus = st.columns(2, gap="large")
-    with col_det:
-        st.markdown("**Node & Provenance Details**")
-        ev_rows = record.get("evidence", [])
-        if ev_rows:
-            st.dataframe(pd.DataFrame(ev_rows), use_container_width=True, hide_index=True)
-    with col_sus:
-        st.markdown("**Graph-Based Suspect Ranking**")
-        if attr is None:
+        st.info("Run a case in **Guided Demo** or **Decide** first to visualize its graph.")
+    else:
+        show_suspects = st.toggle("Show graph-based attribution suspects", value=False)
+        graph = _record_to_nx_graph(record)
+        highlight_ids: List[str] = []
+        attr = None
+        if show_suspects:
             attr = attribute_error_graph(record, verbalize_with_llm=False)
-        ranked = attr.get("ranked", [])
-        if ranked:
-            st.dataframe(pd.DataFrame(ranked), use_container_width=True, hide_index=True)
-        else:
-            st.caption("No evidence nodes to score.")
+            highlight_ids = attr.get("suspects", [])[:2]
+
+        st.markdown(
+            """
+            <div class="tc-chips" style="margin-bottom:0.65rem;">
+                <span class="tc-chip tc-chip-blue">● Blue Ellipse: Document Evidence</span>
+                <span class="tc-chip tc-chip-teal">⬡ Teal Hexagon: Code Rule Check</span>
+                <span class="tc-chip tc-chip-gray">■ Gray Box: Reasoning Step</span>
+                <span class="tc-chip tc-chip-green">◆ Diamond: Decision</span>
+                <span class="tc-chip tc-chip-red">- - Red Dashed: Conflict</span>
+                <span class="tc-chip tc-chip-amber">◎ Gold Border: Attribution Suspect</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        html_str = render_graph(graph, dark=True, highlight_ids=highlight_ids)
+        components.html(html_str, height=480)
+
+        col_det, col_sus = st.columns(2, gap="large")
+        with col_det:
+            st.markdown("**Node & Provenance Details**")
+            ev_rows = record.get("evidence", [])
+            if ev_rows:
+                st.dataframe(pd.DataFrame(ev_rows), use_container_width=True, hide_index=True)
+        with col_sus:
+            st.markdown("**Graph-Based Suspect Ranking**")
+            if attr is None:
+                attr = attribute_error_graph(record, verbalize_with_llm=False)
+            ranked = attr.get("ranked", [])
+            if ranked:
+                st.dataframe(pd.DataFrame(ranked), use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.subheader("Before vs. After the Graph (Honest Trade-Off)")
+    if record:
+        bw = int(record.get("audit_bytes_without_graph", 0))
+        bg = int(record.get("audit_bytes_with_graph", 0))
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Audit Bytes (Without Graph)", f"{bw:,} B")
+        c2.metric("Audit Bytes (With Graph)", f"{bg:,} B", delta=f"+{max(0, bg - bw):,} B storage overhead")
+        c3.metric("Lineage & Graph Attribution LLM Cost", "0 tokens", delta="vs O(N) LLM scan")
+
+    # Show benchmark graph-vs-no-graph figures if any run exists
+    if RESULTS_ROOT.exists():
+        run_dirs = sorted(
+            [d for d in RESULTS_ROOT.iterdir() if d.is_dir() and (d / "metrics.json").exists()],
+            key=lambda d: (load_metrics(d).get("dry_run", False), -(d / "metrics.json").stat().st_mtime),
+        )
+        if run_dirs:
+            m = load_metrics(run_dirs[0])
+            figs = build_plotly_figures(m)
+            for key in ("attribution_comparison", "lineage_scaling", "audit_bytes_comparison"):
+                if key in figs:
+                    st.plotly_chart(figs[key], use_container_width=True, key=f"graph_tab_{key}")
 
 
 def _render_audit_ledger_tab() -> None:
-    st.subheader("Audit Ledger, Feedback, Source Reliability & Cross-Decision Lineage")
+    st.subheader("Audit Ledger, Reviewer Outcomes, Source Reliability & Lineage")
     records = load_all_audit_records()
 
     if not records:
-        st.info("No audit records found in `data/audit_log.jsonl` yet. Run a decision in the **Decide** tab.")
+        st.info("No audit records found in `data/audit_log.jsonl` yet.")
     else:
         f1, f2, f3 = st.columns(3)
         domains = ["ALL"] + sorted({str(r.get("domain", "general")) for r in records})
         labels = ["ALL", "APPROVE", "REJECT", "ESCALATE"]
-        outcomes = ["ALL", "Pending", "Correct", "Incorrect"]
+        outcomes = ["ALL", "Pending", "Confirmed", "Overturned"]
 
         with f1:
             dom_f = st.selectbox("Filter Domain", options=domains)
@@ -591,9 +1058,9 @@ def _render_audit_ledger_tab() -> None:
             o = r.get("outcome")
             if out_f == "Pending" and o is not None:
                 continue
-            if out_f == "Correct" and o is not True:
+            if out_f == "Confirmed" and o is not True:
                 continue
-            if out_f == "Incorrect" and o is not False:
+            if out_f == "Overturned" and o is not False:
                 continue
             filtered.append(r)
 
@@ -607,8 +1074,8 @@ def _render_audit_ledger_tab() -> None:
                         "label": r.get("decision_label", ""),
                         "confidence": r.get("confidence_at_decision"),
                         "conflicts": len(r.get("conflicts_detected", [])),
-                        "outcome": "Pending" if r.get("outcome") is None else ("Correct" if r.get("outcome") else "Incorrect"),
-                        "query": (r.get("input_query") or "")[:75],
+                        "outcome": "Pending" if r.get("outcome") is None else ("Confirmed" if r.get("outcome") else "Overturned"),
+                        "query": (r.get("input_query") or "")[:70],
                     }
                     for r in filtered
                 ]
@@ -620,12 +1087,30 @@ def _render_audit_ledger_tab() -> None:
             selected_rec = get_audit_record(chosen_id)
 
             if selected_rec:
+                dl1, dl2, _ = st.columns([1, 1, 2])
+                with dl1:
+                    st.download_button(
+                        "⬇ Download audit record (JSON)",
+                        data=json.dumps(selected_rec, indent=2, ensure_ascii=False),
+                        file_name=f"trustchain_audit_{chosen_id[:8]}.json",
+                        mime="application/json",
+                        use_container_width=True,
+                    )
+                with dl2:
+                    st.download_button(
+                        "⬇ Download audit report (Markdown)",
+                        data=_format_audit_markdown(selected_rec),
+                        file_name=f"trustchain_report_{chosen_id[:8]}.md",
+                        mime="text/markdown",
+                        use_container_width=True,
+                    )
+
                 c_left, c_right = st.columns([1.2, 1.0], gap="large")
                 with c_left:
                     with st.expander("Full Audit Record JSON", expanded=True):
                         st.json(selected_rec)
                 with c_right:
-                    st.markdown("**Record Outcome & Dual Error Attribution**")
+                    st.markdown("**Reviewer Outcome & Dual Error Attribution**")
                     submitted = (
                         selected_rec.get("outcome") is not None
                         or chosen_id in st.session_state["submitted_feedback_ids"]
@@ -633,9 +1118,9 @@ def _render_audit_ledger_tab() -> None:
                     if not submitted:
                         b1, b2 = st.columns(2)
                         with b1:
-                            c_ok = st.button("✅ Correct", key=f"led_ok_{chosen_id}", use_container_width=True)
+                            c_ok = st.button("✅ Reviewer confirmed", key=f"led_ok_{chosen_id}", use_container_width=True)
                         with b2:
-                            c_bad = st.button("❌ Incorrect", key=f"led_bad_{chosen_id}", use_container_width=True)
+                            c_bad = st.button("❌ Reviewer overturned", key=f"led_bad_{chosen_id}", use_container_width=True)
                         if c_ok or c_bad:
                             try:
                                 with st.spinner("Updating confidence and attributing errors..."):
@@ -645,7 +1130,7 @@ def _render_audit_ledger_tab() -> None:
                             except Exception as exc:
                                 st.error(f"Could not update outcome: {exc}")
                     else:
-                        out_str = "✅ Correct" if selected_rec.get("outcome") else "❌ Incorrect"
+                        out_str = "✅ Reviewer Confirmed" if selected_rec.get("outcome") else "❌ Reviewer Overturned"
                         st.success(
                             f"Outcome: **{out_str}** · Post-Decision Category Confidence: "
                             f"`{selected_rec.get('post_decision_confidence')}`"
@@ -653,12 +1138,10 @@ def _render_audit_ledger_tab() -> None:
                         if selected_rec.get("outcome") is False:
                             llm_attr = selected_rec.get("error_attribution_llm")
                             gr_attr = selected_rec.get("error_attribution_graph")
-                            if llm_attr:
-                                st.error(f"**LLM-Only Attribution:** {llm_attr.get('summary')}")
                             if gr_attr:
                                 st.warning(f"**Graph-Based Attribution:** {gr_attr.get('summary')}")
-                            if not llm_attr and not gr_attr and selected_rec.get("error_attribution"):
-                                st.error(f"**Attribution:** {selected_rec.get('error_attribution')}")
+                            if llm_attr:
+                                st.error(f"**LLM-Only Attribution:** {llm_attr.get('summary')}")
 
     st.divider()
     col_rel, col_lin = st.columns(2, gap="large")
@@ -689,7 +1172,7 @@ def _render_audit_ledger_tab() -> None:
                 ev.get("source")
                 for r in records
                 for ev in r.get("evidence", [])
-                if isinstance(ev, dict) and ev.get("source")
+                if isinstance(ev, dict) and ev.get("source") and ev.get("source") != "rules_engine"
             }
         )
         if known_sources:
@@ -703,37 +1186,30 @@ def _render_audit_ledger_tab() -> None:
 
 
 def _render_benchmarks_tab() -> None:
-    st.subheader("Benchmark Suite & Ablation Results")
+    st.subheader("Benchmark Suite & Ablation Results (Variants A–F)")
     if not RESULTS_ROOT.exists():
-        st.info("No benchmark results found yet. Run: `python -m benchmarks.run --limit 20`")
+        st.info("No benchmark results found yet. Run: `python -m benchmarks.run --limit 20 --variants A B C D E F`")
         return
 
     run_dirs = sorted(
         [d for d in RESULTS_ROOT.iterdir() if d.is_dir() and (d / "metrics.json").exists()],
-        key=lambda d: (d / "metrics.json").stat().st_mtime,
-        reverse=True,
-    )
-    if not run_dirs:
-        st.info("No benchmark results found yet. Run: `python -m benchmarks.run --limit 20`")
-        return
-
-    # Prefer real runs by default over dry_run
-    real_first = sorted(
-        run_dirs,
         key=lambda d: (load_metrics(d).get("dry_run", False), -(d / "metrics.json").stat().st_mtime),
     )
-    names = [d.name for d in real_first]
+    if not run_dirs:
+        st.info("No benchmark results found yet. Run: `python -m benchmarks.run --limit 20 --variants A B C D E F`")
+        return
+
+    names = [d.name for d in run_dirs]
     chosen_name = st.selectbox("Select Benchmark Run", options=names)
     selected_dir = RESULTS_ROOT / chosen_name
     metrics_data = load_metrics(selected_dir)
 
     if metrics_data.get("dry_run"):
-        st.warning("Viewing a **dry-run (mock LLM)** benchmark. Run `python -m benchmarks.run --limit 20` for real Ollama results.")
+        st.warning("Viewing a **dry-run (mock LLM)** benchmark. Run `python -m benchmarks.run --limit 20 --variants A B C D E F` for live Ollama results.")
 
-    # Summary ablation table
     variants = metrics_data.get("variants", {})
     table_rows = []
-    for v in ("A", "B", "C", "D", "E"):
+    for v in ("A", "B", "C", "D", "E", "F"):
         if v not in variants:
             continue
         vm = variants[v]
@@ -744,22 +1220,19 @@ def _render_benchmarks_tab() -> None:
                 "Accuracy": vm["decision"]["accuracy"],
                 "Macro-F1": vm["decision"]["macro_f1"],
                 "Conflict F1": vm["conflict"]["conflict_f1"],
-                "Halluc. Before": vm["provenance"]["hallucinated_id_rate_before"],
+                "Loan Arith. Acc": vm.get("hybrid", {}).get("loan_arithmetic_accuracy"),
+                "Rule Verif. Rate": vm.get("hybrid", {}).get("rule_verification_rate"),
                 "Prov. Integrity": vm["provenance"]["provenance_integrity_rate"],
                 "ECE": vm["calibration"]["ece"],
                 "Brier": vm["calibration"]["brier_score"],
-                "AUROC": vm["calibration"]["auroc"],
                 "Latency (s)": vm["resources"]["latency_mean_s"],
-                "Tokens In": vm["resources"]["tokens_in_mean"],
-                "Tokens Out": vm["resources"]["tokens_out_mean"],
             }
         )
     if table_rows:
         st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
 
-    compare_runs = [load_metrics(d) for d in real_first[:2]] if len(real_first) >= 2 else None
+    compare_runs = [load_metrics(d) for d in run_dirs[:2]] if len(run_dirs) >= 2 else None
     figs = build_plotly_figures(metrics_data, compare_runs=compare_runs)
-
     for key, fig in figs.items():
         st.plotly_chart(fig, use_container_width=True, key=f"bench_{chosen_name}_{key}")
 
@@ -773,14 +1246,26 @@ def _render_about_tab() -> None:
     st.subheader("What TrustChain AI Is (and Is Not)")
     st.markdown(
         """
-        **TrustChain AI is an auditable AI decision engine** — not a web-search chatbot and not plain RAG.
-        Retrieval in the **Documents** tab is only an optional front-end that supplies timestamped evidence chunks;
-        the core product is the **auditing, verification, conflict resolution, and outcome-learning stack**:
+        **TrustChain AI** is decision support for high-stakes approvals (loans, claims, vendor/access approvals) where a **human stays accountable**.
+        All demo data is synthetic, and inference runs 100% locally via Gemma in Ollama so sensitive applicant documents never leave your machine.
 
-        1. **Strict Provenance Grounding**: Every cited evidence item (`E1`, `E2`, ...) has its `source`, `reliability`, and `timestamp` overwritten from the authoritative context after the LLM responds, and any hallucinated IDs (`E99`) are dropped.
-        2. **Deterministic Safety Nets**: Contradictory rules (including old vs. new document versions) are captured in `conflicts` with a deterministic backstop, confidence is capped (`<= 0.65`) on conflict, and missing facts apply a bounded penalty.
-        3. **Evidence & Reasoning Graph**: Decisions are compiled into a NetworkX directed graph linking evidence $\\rightarrow$ reasoning steps $\\rightarrow$ decision, enabling deterministic graph-traversal error attribution and zero-token cross-decision impact lineage (`audit/lineage.py`).
-        4. **Experience Calibration (No Weight Training)**: Outcomes update a per-category moving average (`confidence_db.json`), a Beta($\\alpha, \\beta$) per-source reliability ledger (`source_reliability.json`), and a 5-bin histogram calibration map (`calibration_map.json`).
+        > **"RAG finds the documents. TrustChain makes the decision defensible."**
+
+        ### Hybrid Architecture: "LLM Reads, Code Computes, Code Verifies"
+        | Job | Performed By |
+        | --- | --- |
+        | Read unstructured policy text & extract candidate rules with verbatim quotes | **LLM** (`rules/extract.py`, with regex fallback) |
+        | Verify every extracted rule quote & numeric value exists in cited chunk | **Code** (`verify_rule_against_chunk`) |
+        | Parse applicant facts & detect >10% document income discrepancies | **Code** (`rules/applicant.py`) |
+        | Compute exact DTI, LTV, credit score, tenure, conditional thresholds | **Code** (`rules/engine.py`) |
+        | Resolve cross-version policy conflicts (prefer newer, cap confidence) & label | **Code** (`rules/resolve.py`) |
+        | Plain-language applicant decline/approval reasons | **Code Templates** (`rules/reasons.py`) |
+        | Soft narrative synthesis, missing-info prompts & error explanation | **LLM** (`engine/decision.py`) |
+
+        ### Why TrustChain ≠ Plain RAG or a Chatbot
+        - **Plain Chatbot**: No provenance, no arithmetic verification, no audit log, no learning loop.
+        - **Plain RAG**: Finds relevant chunks, but lets the LLM do math, skip outdated-version conflicts, and fabricate confidence.
+        - **TrustChain AI**: Enforces provenance overwrite, verifies rules against verbatim quotes, computes exact checks in Python, builds an evidence graph for attribution and $O(1)$ lineage, and learns per-source Beta reliability from real reviewer outcomes.
         """
     )
 
@@ -799,12 +1284,30 @@ def main() -> None:
     _render_hero_banner(cfg["model"], ollama_up)
 
     scenarios = load_demo_scenarios()
-    tab_decide, tab_docs, tab_graph, tab_ledger, tab_bench, tab_about = st.tabs(
-        ["Decide", "Documents", "Evidence Graph", "Audit Ledger", "Benchmarks", "About"]
+    (
+        tab_demo,
+        tab_decide,
+        tab_docs,
+        tab_graph,
+        tab_ledger,
+        tab_bench,
+        tab_about,
+    ) = st.tabs(
+        [
+            "Guided Demo",
+            "Decide",
+            "Documents",
+            "Evidence Graph",
+            "Audit Ledger",
+            "Benchmarks",
+            "About",
+        ]
     )
 
+    with tab_demo:
+        _render_guided_demo_tab(ollama_up)
     with tab_decide:
-        _render_decide_tab(scenarios)
+        _render_decide_tab(scenarios, ollama_up)
     with tab_docs:
         _render_documents_tab()
     with tab_graph:

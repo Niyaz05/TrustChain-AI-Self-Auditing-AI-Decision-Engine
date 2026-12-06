@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L3
+document_type: credit_report
+Date: 2025-04-14
+credit_score: 610
+monthly_debt: 2400
+
+Credit bureau report shows FICO score is 610 with $2,400 monthly debt obligations and two recent late payments.

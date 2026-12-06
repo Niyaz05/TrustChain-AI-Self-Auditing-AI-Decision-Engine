@@ -8,8 +8,13 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 from pydantic import ValidationError
 
-from engine.llm_client import LLMJSONError, chat_json_with_meta, chat_text_with_meta, extract_json_object
+from engine.llm_client import LLMJSONError, chat_json_with_meta, chat_text_with_meta, extract_json_object, get_last_usage
 from engine.schemas import Conflict, DecisionLabel, DecisionOutput, EvidenceItem
+from rules.applicant import parse_applicant
+from rules.engine import evaluate as evaluate_rules
+from rules.extract import extract_rules
+from rules.reasons import generate_applicant_reasons
+from rules.resolve import resolve as resolve_policies
 from feedback.confidence_store import (
     DEFAULT_CALIBRATION_MAP_PATH,
     DEFAULT_CONFIDENCE_DB_PATH,
@@ -51,6 +56,7 @@ Rules you MUST follow:
 6. Lower "confidence" (0.0 to 1.0) whenever conflicts exist, evidence is stale, reliability is low, or key information is missing.
 7. Explicitly list any gaps or unverified details in "missing_info".
 8. Explicitly list applicable rules or limits from the context in "policy_constraints".
+9. Keep each "evidence" item's "content" concise (<= 20 words) and "reasoning_path" to 2-4 concise steps so JSON never truncates.
 """
 
 USER_PROMPT_TEMPLATE = Template("""Analyze the CONTEXT and answer the QUERY by returning a JSON object matching this exact schema:
@@ -251,9 +257,11 @@ def _count_hallucinated_ids(
 def _check_provenance_intact(
     evidence_list: List[EvidenceItem], context_items: List[Dict[str, Any]]
 ) -> bool:
-    """Return True if every cited EvidenceItem exactly matches input context provenance."""
+    """Return True if every cited EvidenceItem matches input context provenance (or is code-computed)."""
     context_map = {item["id"]: item for item in context_items}
     for ev in evidence_list:
+        if ev.computed_by == "code" or ev.source == "rules_engine":
+            continue
         truth = context_map.get(ev.id)
         if truth is None:
             return False
@@ -610,17 +618,19 @@ def run_decision_traced(
     calibration_map: Optional[Dict[str, Any]] = None,
     retrieval_time_s: float = 0.0,
     raw_override: Optional[Dict[str, Any]] = None,
+    use_llm_rules: bool = True,
+    profile_overrides: Optional[Dict[str, Any]] = None,
 ) -> Tuple[DecisionOutput, Dict[str, Any]]:
-    """Run decision pipeline under ablation variant A/B/C/D/E and return (DecisionOutput, trace)."""
+    """Run decision pipeline under ablation variant A/B/C/D/E/F and return (DecisionOutput, trace)."""
     variant_norm = variant.strip().upper()
-    if variant_norm not in ("A", "B", "C", "D", "E"):
-        raise ValueError(f"Unsupported variant '{variant}'. Expected A, B, C, D, or E.")
+    if variant_norm not in ("A", "B", "C", "D", "E", "F"):
+        raise ValueError(f"Unsupported variant '{variant}'. Expected A, B, C, D, E, or F.")
 
     feedback_enabled = (
-        use_feedback if use_feedback is not None else variant_norm in ("D", "E")
+        use_feedback if use_feedback is not None else variant_norm in ("D", "E", "F")
     )
 
-    if feedback_enabled and variant_norm in ("D", "E"):
+    if feedback_enabled and variant_norm in ("D", "E", "F"):
         if source_reliability_db is None:
             source_reliability_db = load_source_reliability_db(DEFAULT_SOURCE_RELIABILITY_PATH)
         if variant_norm == "E" and calibration_map is None:
@@ -629,12 +639,100 @@ def run_decision_traced(
         source_reliability_db = None
         calibration_map = None
 
+    stage_log: List[Dict[str, Any]] = []
+    if retrieval_time_s > 0:
+        stage_log.append({"stage": "Retrieve evidence", "actor": "code", "duration_s": round(retrieval_time_s, 4)})
+
     t_prompt_0 = time.perf_counter()
     context_items = _normalize_context(
         context, source_reliability_db=source_reliability_db
     )
-    context_block = _render_context_block(context_items)
     domain_clean = (domain or "general").strip().lower() or "general"
+
+    # Variant F (Hybrid): extract applicant facts, extract & verify policy rules, evaluate code checks
+    hybrid_res = None
+    hybrid_profile = None
+    hybrid_rejected: List[Dict[str, Any]] = []
+    hybrid_reasons: List[str] = []
+    hybrid_rules_count = 0
+    hybrid_verified_count = 0
+    rules_llm_tokens_in = 0
+    rules_llm_tokens_out = 0
+    rules_llm_latency = 0.0
+
+    if variant_norm == "F":
+        t_app0 = time.perf_counter()
+        hybrid_profile = parse_applicant(context_items)
+        if profile_overrides:
+            for k, v in profile_overrides.items():
+                if v is not None and hasattr(hybrid_profile, k):
+                    setattr(hybrid_profile, k, v)
+                    if k in hybrid_profile.field_sources:
+                        hybrid_profile.field_sources[k]["value"] = v
+        stage_log.append(
+            {
+                "stage": "Extract applicant facts",
+                "actor": "code",
+                "duration_s": round(time.perf_counter() - t_app0, 4),
+            }
+        )
+
+        t_rule0 = time.perf_counter()
+        accepted_rules, rejected_rules = extract_rules(
+            context_items, use_llm=use_llm_rules
+        )
+        rule_usage = get_last_usage() if use_llm_rules else {}
+        rules_llm_tokens_in = int(rule_usage.get("prompt_tokens", 0))
+        rules_llm_tokens_out = int(rule_usage.get("completion_tokens", 0))
+        rules_llm_latency = float(rule_usage.get("latency_s", 0.0))
+        hybrid_rejected = [r.model_dump() for r in rejected_rules]
+        hybrid_rules_count = len(accepted_rules) + len(rejected_rules)
+        hybrid_verified_count = len(accepted_rules)
+        stage_log.append(
+            {
+                "stage": "Extract & verify policy rules",
+                "actor": "llm" if use_llm_rules and accepted_rules else "code",
+                "duration_s": round(time.perf_counter() - t_rule0, 4),
+            }
+        )
+
+        if accepted_rules:
+            t_chk0 = time.perf_counter()
+            all_checks = evaluate_rules(hybrid_profile, accepted_rules)
+            stage_log.append(
+                {
+                    "stage": "Run code checks (DTI, LTV, score, tenure)",
+                    "actor": "code",
+                    "duration_s": round(time.perf_counter() - t_chk0, 4),
+                }
+            )
+            t_res0 = time.perf_counter()
+            hybrid_res = resolve_policies(
+                hybrid_profile, accepted_rules, all_checks, context_items
+            )
+            hybrid_reasons = generate_applicant_reasons(
+                hybrid_res.checks, hybrid_profile, hybrid_res.code_label
+            )
+            stage_log.append(
+                {
+                    "stage": "Detect conflicts & resolve policies",
+                    "actor": "code",
+                    "duration_s": round(time.perf_counter() - t_res0, 4),
+                }
+            )
+
+    context_block = _render_context_block(context_items)
+    if hybrid_res is not None and hybrid_res.checks:
+        checks_lines = [
+            f"- [{c.check_id}] {c.name} ({c.policy_source}): {c.formula} = {c.result_value} "
+            f"(threshold {c.threshold}) -> {'PASS' if c.passed else 'FAIL'}"
+            for c in hybrid_res.checks
+        ]
+        context_block = (
+            f"{context_block}\n\n"
+            "VERIFIED CODE CHECKS (computed deterministically by Python rules_engine; trust these numbers):\n"
+            + "\n".join(checks_lines)
+        )
 
     if variant_norm == "A":
         user_prompt = PLAIN_USER_TEMPLATE.substitute(
@@ -809,19 +907,126 @@ def run_decision_traced(
                 )
         decision_obj = DecisionOutput.model_validate(cleaned_retry)
 
-    if variant_norm in ("D", "E"):
+    if variant_norm in ("D", "E", "F"):
         _apply_conflict_backstop(decision_obj, context_items)
+
+    # Variant F hybrid merge: code checks, discrepancy/version conflicts, code label & disagreement
+    llm_disagreement: Optional[Dict[str, Any]] = None
+    if variant_norm == "F" and hybrid_res is not None:
+        llm_label = decision_obj.decision_label
+        if llm_label != hybrid_res.code_label:
+            llm_disagreement = {
+                "disagreed": True,
+                "code_label": hybrid_res.code_label,
+                "llm_label": llm_label,
+            }
+            decision_obj.decision_label = hybrid_res.code_label
+            decision_obj.confidence = min(decision_obj.confidence, 0.60)
+            decision_obj.reasoning_path.append(
+                f"LLM/code disagreement: LLM proposed {llm_label}, kept code label {hybrid_res.code_label} (confidence capped at 0.60)."
+            )
+            if not any(hybrid_res.code_label.lower() in decision_obj.decision.lower() for _ in [0]):
+                decision_obj.decision = (
+                    f"{hybrid_res.code_label}: {decision_obj.decision}"
+                )
+
+        # Merge code-detected conflicts (discrepancy + policy version)
+        existing_pairs = {
+            frozenset((c.evidence_a, c.evidence_b)) for c in decision_obj.conflicts
+        }
+        for c_dict in hybrid_res.conflicts:
+            ea = str(c_dict.get("evidence_a") or "")
+            eb = str(c_dict.get("evidence_b") or "")
+            if ea and eb and frozenset((ea, eb)) not in existing_pairs:
+                decision_obj.conflicts.append(
+                    Conflict(
+                        evidence_a=ea,
+                        evidence_b=eb,
+                        description=str(c_dict.get("description") or ""),
+                        detected_by="code",
+                    )
+                )
+                existing_pairs.add(frozenset((ea, eb)))
+
+        # Ensure all context items cited by code checks or code conflicts are present
+        ctx_map = {item["id"]: item for item in context_items}
+        present_ev = {ev.id for ev in decision_obj.evidence}
+        for c_obj in decision_obj.conflicts:
+            for eid in (c_obj.evidence_a, c_obj.evidence_b):
+                if eid in ctx_map and eid not in present_ev:
+                    truth = ctx_map[eid]
+                    decision_obj.evidence.append(
+                        EvidenceItem(
+                            id=eid,
+                            content=truth["text"],
+                            source=truth["source"],
+                            reliability=truth["reliability"],
+                            timestamp=truth["timestamp"],
+                        )
+                    )
+                    present_ev.add(eid)
+
+        # Merge code missing_info
+        lower_missing = {m.lower() for m in decision_obj.missing_info}
+        for m_item in hybrid_res.missing_info:
+            if m_item.lower() not in lower_missing:
+                decision_obj.missing_info.append(m_item)
+                lower_missing.add(m_item.lower())
+
+        # Add code checks as EvidenceItem nodes (source="rules_engine", reliability=1.0, computed_by="code")
+        for chk in hybrid_res.checks:
+            if chk.check_id not in present_ev:
+                decision_obj.evidence.append(
+                    EvidenceItem(
+                        id=chk.check_id,
+                        content=(
+                            f"{chk.name}: {chk.formula} = {chk.result_value} "
+                            f"(limit {chk.threshold}) -> {'PASS' if chk.passed else 'FAIL'}"
+                        ),
+                        source="rules_engine",
+                        reliability=1.0,
+                        timestamp=chk.policy_date,
+                        computed_by="code",
+                    )
+                )
+                present_ev.add(chk.check_id)
+
+        decision_obj.checks = [c.model_dump() for c in hybrid_res.checks]
+        decision_obj.rejected_rules = hybrid_rejected
+        decision_obj.llm_disagreement = llm_disagreement
+        decision_obj.applicant_reasons = hybrid_reasons
+        if hybrid_res.confidence_cap is not None:
+            decision_obj.confidence = min(decision_obj.confidence, hybrid_res.confidence_cap)
+
+    if variant_norm in ("D", "E", "F"):
         decision_obj = _calibrate_confidence(
             decision_obj,
             apply_feedback=feedback_enabled,
             confidence_db_path=confidence_db_path,
             calibration_map=calibration_map if variant_norm == "E" else None,
         )
+        if llm_disagreement is not None:
+            decision_obj.confidence = round(min(decision_obj.confidence, 0.60), 4)
     else:
         # Variant C: clamp only, no conflict cap or missing-info penalty
         decision_obj.confidence = round(_clamp_confidence(decision_obj.confidence), 4)
 
     validation_s = round(time.perf_counter() - t_val_0, 4)
+    stage_log.extend(
+        [
+            {"stage": "LLM reasoning", "actor": "llm", "duration_s": round(total_llm_s, 4)},
+            {"stage": "Safeguards & calibration", "actor": "code", "duration_s": validation_s},
+        ]
+    )
+    decision_obj.stage_log = stage_log
+    decision_obj.usage = {
+        "prompt_tokens": total_tokens_in + rules_llm_tokens_in,
+        "completion_tokens": total_tokens_out + rules_llm_tokens_out,
+        "latency_s": round(total_llm_s + rules_llm_latency, 4),
+        "retries": total_retries,
+        "estimated": any_estimated,
+    }
+
     trace = {
         "variant": variant_norm,
         "raw_output": raw_output_text,
@@ -829,18 +1034,22 @@ def run_decision_traced(
         "json_valid": json_valid,
         "reask_used": reask_used,
         "retries": total_retries,
-        "tokens_in": total_tokens_in,
-        "tokens_out": total_tokens_out,
+        "tokens_in": total_tokens_in + rules_llm_tokens_in,
+        "tokens_out": total_tokens_out + rules_llm_tokens_out,
         "hallucinated_ids_before_drop": hallucinated_before,
         "provenance_intact": _check_provenance_intact(
             decision_obj.evidence, context_items
         ),
+        "rules_extracted_total": hybrid_rules_count,
+        "rules_verified_count": hybrid_verified_count,
+        "llm_disagreed": bool(llm_disagreement and llm_disagreement.get("disagreed")),
         "stage_timings": {
             "retrieval_s": round(retrieval_time_s, 4),
             "prompt_build_s": prompt_build_s,
-            "llm_call_s": round(total_llm_s, 4),
+            "llm_call_s": round(total_llm_s + rules_llm_latency, 4),
             "validation_s": validation_s,
         },
+        "stage_log": stage_log,
     }
     return decision_obj, trace
 
@@ -855,6 +1064,8 @@ def run_decision(
     confidence_db_path: Union[str, Any] = DEFAULT_CONFIDENCE_DB_PATH,
     source_reliability_db: Optional[Dict[str, Any]] = None,
     calibration_map: Optional[Dict[str, Any]] = None,
+    use_llm_rules: bool = True,
+    profile_overrides: Optional[Dict[str, Any]] = None,
 ) -> DecisionOutput:
     """Run an auditable LLM decision with provenance grounding and confidence calibration."""
     decision_obj, _ = run_decision_traced(
@@ -866,5 +1077,7 @@ def run_decision(
         confidence_db_path=confidence_db_path,
         source_reliability_db=source_reliability_db,
         calibration_map=calibration_map,
+        use_llm_rules=use_llm_rules,
+        profile_overrides=profile_overrides,
     )
     return decision_obj

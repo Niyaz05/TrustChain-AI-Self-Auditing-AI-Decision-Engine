@@ -1,4 +1,4 @@
-"""NetworkX directed graph builder for TrustChain AI evidence and reasoning paths."""
+"""NetworkX directed graph builder for TrustChain AI evidence, code checks, and reasoning."""
 
 import logging
 import re
@@ -30,28 +30,68 @@ def _decision_color(confidence: float) -> str:
 
 
 def build_graph(decision: DecisionOutput) -> nx.DiGraph:
-    """Build a directed evidence-to-decision graph from a DecisionOutput."""
+    """Build a directed evidence -> code-checks -> reasoning -> DECISION graph."""
     graph = nx.DiGraph()
 
-    # 1. Add evidence nodes
+    # 1. Add evidence nodes (and distinct teal hexagon nodes for code checks)
     evidence_ids: Set[str] = set()
+    code_check_ids: Set[str] = set()
+
     for item in decision.evidence:
+        is_code = item.computed_by == "code" or item.source == "rules_engine"
         title = f"[{item.source}] {item.content}\nReliability: {item.reliability}"
-        added = _add_unique_node(
-            graph,
-            item.id,
-            label=item.id,
-            title=title,
-            color="#4A90D9",
-            shape="ellipse",
-            size=float(15.0 + item.reliability * 20.0),
-            node_type="evidence",
-            source=item.source,
-            reliability=float(item.reliability),
-            timestamp=item.timestamp,
-        )
-        if added:
-            evidence_ids.add(item.id)
+        if is_code:
+            added = _add_unique_node(
+                graph,
+                item.id,
+                label=item.id,
+                title=f"[CODE CHECK] {item.content}",
+                color="#14B8A6",
+                shape="hexagon",
+                size=24.0,
+                node_type="code_check",
+                source=item.source,
+                reliability=float(item.reliability),
+                timestamp=item.timestamp,
+                computed_by="code",
+            )
+            if added:
+                code_check_ids.add(item.id)
+                evidence_ids.add(item.id)
+        else:
+            added = _add_unique_node(
+                graph,
+                item.id,
+                label=item.id,
+                title=title,
+                color="#4A90D9",
+                shape="ellipse",
+                size=float(15.0 + item.reliability * 20.0),
+                node_type="evidence",
+                source=item.source,
+                reliability=float(item.reliability),
+                timestamp=item.timestamp,
+            )
+            if added:
+                evidence_ids.add(item.id)
+
+    # Wire input evidence -> code_check nodes using decision.checks inputs
+    for chk in decision.checks:
+        if not isinstance(chk, dict):
+            continue
+        chk_id = str(chk.get("check_id") or "")
+        if chk_id in code_check_ids:
+            for inp_info in (chk.get("inputs") or {}).values():
+                if isinstance(inp_info, dict):
+                    src_eid = str(inp_info.get("evidence_id") or "")
+                    if src_eid in evidence_ids and src_eid != chk_id:
+                        graph.add_edge(
+                            src_eid,
+                            chk_id,
+                            color="#14B8A6",
+                            width=1.5,
+                            edge_type="code_input",
+                        )
 
     # 2. Add conflict edges and thicken borders on conflicting evidence nodes
     for conflict in decision.conflicts:
@@ -77,7 +117,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
             edge_type="conflict",
         )
 
-    # 3. Add reasoning step nodes, evidence->reasoning links, and reasoning chain
+    # 3. Add reasoning step nodes, evidence/check->reasoning links, and reasoning chain
     reasoning_ids = []
     for idx, step in enumerate(decision.reasoning_path, start=1):
         r_id = f"R{idx}"
@@ -93,12 +133,11 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
         ):
             reasoning_ids.append(r_id)
 
-        referenced = set(re.findall(r"E\d+", step))
+        referenced = set(re.findall(r"(?:CHK_\d+|E\d+)", step))
         for ev_id in sorted(referenced):
             if ev_id in evidence_ids:
-                graph.add_edge(
-                    ev_id, r_id, color="#AAAAAA", width=1.5, edge_type="support"
-                )
+                edge_col = "#14B8A6" if ev_id in code_check_ids else "#AAAAAA"
+                graph.add_edge(ev_id, r_id, color=edge_col, width=1.5, edge_type="support")
 
     for idx in range(len(reasoning_ids) - 1):
         graph.add_edge(
@@ -135,6 +174,16 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
             width=2.0,
             edge_type="conclusion",
         )
+        # Also attach any unlinked code checks to R1/DECISION so code checks never float disconnected
+        for chk_id in sorted(code_check_ids):
+            if graph.out_degree(chk_id) == 0:
+                graph.add_edge(
+                    chk_id,
+                    reasoning_ids[0],
+                    color="#14B8A6",
+                    width=1.5,
+                    edge_type="support",
+                )
     else:
         for ev_id in sorted(evidence_ids):
             graph.add_edge(

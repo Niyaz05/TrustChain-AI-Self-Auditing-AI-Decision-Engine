@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L4
+document_type: credit_report
+Date: 2025-04-15
+credit_score: 740
+monthly_debt: 1800
+
+Credit bureau report shows FICO score is 740 with $1,800 monthly debt obligations.

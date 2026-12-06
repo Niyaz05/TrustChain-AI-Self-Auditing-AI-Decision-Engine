@@ -296,16 +296,17 @@ def test_graph_based_attribution_ranks_planted_source_first():
 
 
 def test_dataset_generator_deterministic_and_consistent(tmp_path: Path):
-    """Dataset has 60 scenarios (6 domains x 10), 50/50 split, and identical output for same seed."""
+    """Dataset has 70 scenarios (7 domains x 10), 50/50 split, and identical output for same seed."""
     d1 = generate_dataset(seed=42)
     d2 = generate_dataset(seed=42)
     assert d1 == d2
-    assert len(d1) == 60
+    assert len(d1) == 70
 
     domains = {s["domain"] for s in d1}
-    assert len(domains) == 6
-    assert sum(1 for s in d1 if s["split"] == "train") == 30
-    assert sum(1 for s in d1 if s["split"] == "test") == 30
+    assert len(domains) == 7
+    assert "loan" in domains
+    assert sum(1 for s in d1 if s["split"] == "train") == 35
+    assert sum(1 for s in d1 if s["split"] == "test") == 35
 
     for sc in d1:
         assert sc["gold_label"] in ("APPROVE", "REJECT", "ESCALATE")

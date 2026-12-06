@@ -1,0 +1,8 @@
+SYNTHETIC DEMO DATA
+applicant_id: L1
+document_type: bank_statement
+Date: 2025-04-09
+verified_monthly_income: 8000
+monthly_debt: 1800
+
+Checking account inflows match $8,000/month payroll deposits and recurring debt payments total $1,800/month.
