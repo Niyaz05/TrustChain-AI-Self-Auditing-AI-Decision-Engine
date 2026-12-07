@@ -45,6 +45,7 @@ from rules.loan_cases import LOAN_CASE_META, load_loan_case
 from ui.decision_card import render_decision_card
 from ui.styles import inject_styles
 from viz.pyvis_render import render_graph
+from viz.theme import register_plotly_theme
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -246,27 +247,71 @@ def _init_session_state() -> None:
             st.session_state[k] = v
 
 
-def _render_hero_banner(model_name: str, ollama_up: bool) -> None:
-    status_chip = (
-        '<span class="tc-chip tc-chip-green">● Ollama Connected</span>'
-        if ollama_up
-        else '<span class="tc-chip tc-chip-red">● Ollama Offline (Replay Mode Ready)</span>'
+def _status_pill(label: str, tone: str = "neutral") -> str:
+    """Return a semantic status pill (tone: live | warn | danger | accent | neutral)."""
+    return f'<span class="tc-status is-{tone}">{html_lib.escape(label)}</span>'
+
+
+def _section(eyebrow: str, title: str, body: str = "") -> None:
+    """Render the standard page/tab section header (eyebrow → title → lead)."""
+    body_html = f"<p>{body}</p>" if body else ""
+    st.markdown(
+        f"""
+        <div class="tc-section">
+            <div class="tc-eyebrow">{html_lib.escape(eyebrow)}</div>
+            <h2>{html_lib.escape(title)}</h2>
+            {body_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-    model_chip = f'<span class="tc-chip tc-chip-blue">Model: {html_lib.escape(model_name)}</span>'
-    pitch_chip = '<span class="tc-chip tc-chip-teal">LLM Reads · Code Computes · Code Verifies</span>'
+
+
+def _panel_head(title: str, sub: str = "") -> None:
+    """Render a panel title + one-line description inside a bordered container."""
+    sub_html = f'<div class="tc-panel-sub">{sub}</div>' if sub else ""
+    st.markdown(
+        f"""
+        <div class="tc-panel-head">
+            <div class="tc-panel-title">{html_lib.escape(title)}</div>
+            {sub_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _render_hero_banner(model_name: str, ollama_up: bool) -> None:
+    """Render the product hero: one dominant title, flat surface, status meta."""
+    runtime = (
+        _status_pill("Ollama connected", "live")
+        if ollama_up
+        else _status_pill("Ollama offline · replay ready", "warn")
+    )
+    try:
+        record_count = len(load_all_audit_records())
+    except Exception:  # pragma: no cover - ledger should never block the hero
+        record_count = 0
     st.markdown(
         f"""
         <div class="tc-hero">
-            <div>
-                <div class="tc-hero-title">TrustChain AI</div>
-                <div class="tc-hero-sub">
-                    "RAG finds the documents. TrustChain makes the decision defensible." — Local Auditable Decision Engine
+            <div class="tc-hero-main">
+                <div class="tc-eyebrow"><span class="tc-dot"></span>Local auditable decision engine</div>
+                <h1 class="tc-hero-title">TrustChain AI</h1>
+                <p class="tc-hero-sub">
+                    RAG finds the documents. TrustChain makes the decision defensible.
+                    Every label, check, conflict and source is traceable on your machine.
+                </p>
+                <div class="tc-hero-flow" aria-label="Pipeline stages">
+                    <span><b>01</b> LLM reads</span><span class="tc-flow-sep"></span>
+                    <span><b>02</b> Code computes</span><span class="tc-flow-sep"></span>
+                    <span><b>03</b> Code verifies</span>
                 </div>
             </div>
-            <div class="tc-chips">
-                {status_chip}
-                {model_chip}
-                {pitch_chip}
+            <div class="tc-hero-meta">
+                <div class="tc-meta-row"><span class="tc-meta-label">Runtime</span>{runtime}</div>
+                <div class="tc-meta-row"><span class="tc-meta-label">Model</span><span class="tc-meta-value">{html_lib.escape(model_name)}</span></div>
+                <div class="tc-meta-row"><span class="tc-meta-label">Audit records</span><span class="tc-meta-value">{record_count}</span></div>
             </div>
         </div>
         """,
@@ -411,30 +456,44 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
             or cur_rec.get("decision_id") in st.session_state["submitted_feedback_ids"]
         )
     )
-    active_step = 1
-    if cur_state == "done" and has_outcome:
-        active_step = 5
-    elif cur_state == "done":
-        active_step = 3
+    all_done = cur_state == "done" and has_outcome
+    current_step = 5 if all_done else (3 if cur_state == "done" else 1)
 
     step_titles = [
-        "1. Pick a case",
-        "2. Run live audit",
-        "3. Inspect the trail",
-        "4. Reviewer outcome",
-        "5. System learns",
+        "Pick a case",
+        "Run live audit",
+        "Inspect the trail",
+        "Reviewer outcome",
+        "System learns",
     ]
-    step_html = "".join(
-        f'<div class="tc-demo-step {"done" if idx < active_step else ("active" if idx == active_step else "")}">{lbl}</div>'
-        for idx, lbl in enumerate(step_titles, start=1)
+    steps_html = []
+    for idx, label in enumerate(step_titles, start=1):
+        if all_done or idx < current_step:
+            state, mark = "done", "✓"
+        elif idx == current_step:
+            state, mark = "active", str(idx)
+        else:
+            state, mark = "pending", str(idx)
+        current_attr = ' aria-current="step"' if state == "active" else ""
+        steps_html.append(
+            f'<div class="tc-step is-{state}"{current_attr} role="listitem">'
+            f'<span class="tc-step-n" aria-hidden="true">{mark}</span>'
+            f'<span class="tc-step-label">{label}</span></div>'
+        )
+    st.markdown(
+        '<div class="tc-steps" role="list" aria-label="Guided demo progress">'
+        + "".join(steps_html)
+        + "</div>",
+        unsafe_allow_html=True,
     )
-    st.markdown(f'<div class="tc-demo-steps">{step_html}</div>', unsafe_allow_html=True)
 
-    left_col, right_col = st.columns([1.0, 1.3], gap="large")
+    left_col, right_col = st.columns([1.0, 1.3], gap="large", border=True)
 
     with left_col:
-        st.markdown('<div class="tc-card">', unsafe_allow_html=True)
-        st.subheader("Step 1 · Pick a Loan Case")
+        _panel_head(
+            "Step 1 · Pick a loan case",
+            "Each synthetic case isolates a different policy failure. Editable facts let you override extraction.",
+        )
 
         case_options = list(LOAN_CASE_META.keys()) + ["UPLOAD"]
         case_labels = {
@@ -449,16 +508,16 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
             else 1
         )
         chosen_case = st.radio(
-            "Loan Application Case",
+            "Loan application case",
             options=case_options,
             index=default_idx,
             format_func=lambda k: case_labels[k],
         )
 
         use_replay = st.toggle(
-            "Use recorded run (Replay mode when offline/slow)",
+            "Use recorded run (replay mode when offline/slow)",
             value=not ollama_up,
-            help="Replays a real recorded Gemma run from data/demo_cache/ with explicit Replay labeling.",
+            help="Replays a real recorded Gemma run from data/demo_cache/ with explicit replay labeling.",
         )
 
         profile_overrides: Dict[str, Any] = {}
@@ -472,7 +531,7 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
             context = case_bundle["context"]
             parsed_prof = parse_applicant(context)
 
-            with st.expander("Case File Documents & Editable Extracted Facts", expanded=True):
+            with st.expander("Case file documents & editable extracted facts", expanded=True):
                 for item in context:
                     if not any(
                         p in item["source"].lower()
@@ -482,7 +541,7 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
                             f"**[{item['id']}] `{item['source']}`** (rel=`{item['reliability']}`): "
                             f"{item['text'][:180]}"
                         )
-                st.markdown("**Editable Extracted Facts (Human-in-the-Loop Override)**")
+                st.markdown("**Editable extracted facts** · human-in-the-loop override")
                 ec1, ec2 = st.columns(2)
                 with ec1:
                     inc_src = parsed_prof.field_sources.get("monthly_income", {}).get("source", "none")
@@ -576,18 +635,20 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
         btn_c1, btn_c2 = st.columns(2)
         with btn_c1:
             run_live_clicked = st.button(
-                "▶ Run live audit", type="primary", use_container_width=True
+                "Run live audit", type="primary", use_container_width=True
             )
         with btn_c2:
             autoplay_clicked = st.button(
-                "⚡ Auto-play demo (L2 → Overturn → Learn)",
+                "Auto-play demo: L2 → overturn → learn",
                 use_container_width=True,
+                help="Runs the policy-conflict case, records a reviewer overturn, and shows the learning delta.",
             )
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with right_col:
-        st.markdown('<div class="tc-card">', unsafe_allow_html=True)
-        st.subheader("Step 2–5 · Live Decision Card & Progressive Audit Trail")
+        _panel_head(
+            "Step 2–5 · Live decision card",
+            "Decision label, calibrated confidence, deterministic checks, then the audit trail and review loop.",
+        )
         graph_placeholder = st.empty()
 
         if run_live_clicked:
@@ -671,7 +732,7 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
         active_rec = st.session_state.get("audit_record")
         if st.session_state.get("decision_card_state") == "done" and active_rec:
             st.divider()
-            st.markdown("**Step 3 · Inspect the Trail (Graph + Reverse Provenance)**")
+            st.markdown("**Step 3 · Inspect the trail** — graph plus reverse provenance")
             if st.session_state.get("graph_html"):
                 components.html(st.session_state["graph_html"], height=435)
 
@@ -679,7 +740,7 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
             if nodes_list:
                 node_ids = [n["id"] for n in nodes_list]
                 picked_node = st.selectbox(
-                    "Inspect Graph Node (full text, source, reliability, reasoning usage)",
+                    "Inspect graph node (full text, source, reliability, reasoning usage)",
                     options=node_ids,
                     key=f"guided_node_pick_{active_rec['decision_id']}",
                 )
@@ -702,29 +763,29 @@ def _render_guided_demo_tab(ollama_up: bool) -> None:
                 if used_in:
                     st.caption("Used in reasoning steps: " + " | ".join(used_in))
 
-            with st.expander("Why this decision? (Chain from DECISION back to Evidence)"):
+            with st.expander("Why this decision? Chain from decision back to evidence"):
                 st.markdown(
-                    f"1. **Final Label**: `{active_rec.get('decision_label')}` — {active_rec.get('decision')}"
+                    f"1. **Final label**: `{active_rec.get('decision_label')}` — {active_rec.get('decision')}"
                 )
                 for idx, step in enumerate(reversed(active_rec.get("reasoning_path", [])), start=2):
                     st.markdown(f"{idx}. ← {step}")
                 for chk in active_rec.get("checks", []):
                     st.markdown(
-                        f"- Code Check `{chk['check_id']}` ({chk['name']}): `{chk['result_value']}` vs `{chk['threshold']}` (`{'PASS' if chk['passed'] else 'FAIL'}`)"
+                        f"- Code check `{chk['check_id']}` ({chk['name']}): `{chk['result_value']}` vs `{chk['threshold']}` (`{'Pass' if chk['passed'] else 'Fail'}`)"
                     )
-
-        st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None:
-    left_col, right_col = st.columns([1.05, 1.25], gap="large")
+    left_col, right_col = st.columns([1.05, 1.25], gap="large", border=True)
 
     with left_col:
-        st.markdown('<div class="tc-card">', unsafe_allow_html=True)
-        st.subheader("1. Free-Form Decision Input")
+        _panel_head(
+            "Decision input",
+            "Choose a seeded scenario, paste your own evidence, or retrieve indexed documents with BM25.",
+        )
 
         input_mode = st.radio(
-            "Evidence Source",
+            "Evidence source",
             options=["Seeded Demo Scenario", "Custom Text", "Use Uploaded Documents"],
             horizontal=True,
             key="decide_input_mode",
@@ -736,18 +797,18 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None
 
         if input_mode == "Seeded Demo Scenario" and scenarios:
             labels = [f"{s['id']}: {s['title']}" for s in scenarios]
-            choice = st.selectbox("Select Demo Scenario (S1-S5)", options=labels)
+            choice = st.selectbox("Demo scenario (S1–S5)", options=labels)
             sc = scenarios[labels.index(choice)]
             selected_query = sc["query"]
             selected_context = sc["context"]
             selected_domain = sc.get("domain", "general")
 
-            st.text_area("Scenario Query", value=selected_query, height=75, disabled=True)
+            st.text_area("Scenario query", value=selected_query, height=75, disabled=True)
             preview = "\n".join(
                 f"[{item['id']}] {item['source']} ({item.get('date', 'N/A')}, rel={item['reliability']}): {item['text']}"
                 for item in selected_context
             )
-            st.text_area("Context Evidence", value=preview, height=150, disabled=True)
+            st.text_area("Context evidence", value=preview, height=150, disabled=True)
 
         elif input_mode == "Custom Text":
             selected_domain = st.selectbox("Domain", options=DOMAINS, index=0)
@@ -757,7 +818,7 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None
                 height=80,
             )
             selected_context = st.text_area(
-                "Evidence Lines (one fact or rule per line)",
+                "Evidence lines (one fact or rule per line)",
                 placeholder="Meals up to $150 are auto-approved with receipt.\nReceipt for $120 submitted.",
                 height=150,
             )
@@ -766,22 +827,22 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None
             selected_domain = st.selectbox("Domain", options=DOMAINS, index=1, key="decide_doc_domain")
             if not st.session_state["kb_chunks"]:
                 st.info("No uploaded documents indexed yet.")
-                if st.button("Load Sample Loan Docs", key="decide_load_loan_docs"):
+                if st.button("Load sample loan docs", key="decide_load_loan_docs"):
                     n = _load_sample_loan_documents()
                     st.success(f"Loaded {n} loan documents.")
                     st.rerun()
 
             selected_query = st.text_area(
-                "Query over Uploaded Documents",
+                "Query over uploaded documents",
                 placeholder="Example: Should loan application #L2 be approved?",
                 height=85,
             )
-            top_k = st.slider("Top-k Retrieved Chunks", min_value=2, max_value=10, value=6)
+            top_k = st.slider("Top-k retrieved chunks", min_value=2, max_value=10, value=6)
             if st.session_state["kb_chunks"] and selected_query.strip():
                 retriever = BM25Retriever(st.session_state["kb_chunks"])
                 hits = retriever.retrieve(selected_query, k=top_k)
                 selected_context = chunks_to_context(hits)
-                with st.expander(f"Retrieval Preview ({len(hits)} chunks selected)", expanded=True):
+                with st.expander(f"Retrieval preview · {len(hits)} chunks selected", expanded=True):
                     for ev in selected_context:
                         st.markdown(
                             f"**[{ev['id']}]** `{ev['source']}` (date=`{ev['date']}`, rel=`{ev['reliability']}`): {ev['text'][:180]}..."
@@ -792,7 +853,7 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None
             value=(selected_domain == "loan"),
         )
 
-        if st.button("Run Auditable Decision", type="primary", use_container_width=True):
+        if st.button("Run auditable decision", type="primary", use_container_width=True):
             if not str(selected_query).strip() or not selected_context:
                 st.warning("Provide both a query and evidence context before running.")
             else:
@@ -828,11 +889,11 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None
                     st.session_state["card_error"] = str(exc)
                     st.rerun()
 
-        st.markdown("</div>", unsafe_allow_html=True)
-
     with right_col:
-        st.markdown('<div class="tc-card">', unsafe_allow_html=True)
-        st.subheader("2. Live Decision Card")
+        _panel_head(
+            "Live decision card",
+            "The four states are explicit: idle, running, done with provenance, or a recoverable error.",
+        )
 
         def _load_l2_decide() -> None:
             l2 = load_loan_case("L2")
@@ -851,11 +912,14 @@ def _render_decide_tab(scenarios: List[Dict[str, Any]], ollama_up: bool) -> None
             learning_delta=st.session_state.get("learning_delta"),
             on_load_example=_load_l2_decide,
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _render_documents_tab() -> None:
-    st.subheader("Local Document Knowledge Base (BM25 + Version-Family Preservation)")
+    _section(
+        "Workspace · knowledge base",
+        "Local document knowledge base",
+        "BM25 retrieval with version-family preservation. Every indexed chunk keeps its source, date, and reliability weight.",
+    )
     col_up, col_ctrl = st.columns([1.3, 1.0], gap="large")
 
     with col_up:
@@ -876,25 +940,21 @@ def _render_documents_tab() -> None:
                 _rebuild_kb_index()
 
     with col_ctrl:
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            if st.button("Load Sample Loan Docs", use_container_width=True):
-                n = _load_sample_loan_documents()
-                st.success(f"Loaded {n} loan documents.")
-                st.rerun()
-        with c2:
-            if st.button("Load Expense/Vendor Docs", use_container_width=True):
-                n = _load_general_sample_documents()
-                st.success(f"Loaded {n} general policy docs.")
-                st.rerun()
-        with c3:
-            if st.button("Clear Knowledge Base", use_container_width=True):
-                removed = clear_knowledge_base()
-                st.session_state["doc_reliabilities"] = {}
-                st.session_state["kb_chunks"] = []
-                st.session_state["kb_docs_meta"] = []
-                st.info(f"Cleared {removed} files.")
-                st.rerun()
+        if st.button("Load sample loan documents", use_container_width=True):
+            n = _load_sample_loan_documents()
+            st.success(f"Loaded {n} loan documents.")
+            st.rerun()
+        if st.button("Load expense / vendor documents", use_container_width=True):
+            n = _load_general_sample_documents()
+            st.success(f"Loaded {n} general policy docs.")
+            st.rerun()
+        if st.button("Clear knowledge base", use_container_width=True):
+            removed = clear_knowledge_base()
+            st.session_state["doc_reliabilities"] = {}
+            st.session_state["kb_chunks"] = []
+            st.session_state["kb_docs_meta"] = []
+            st.info(f"Cleared {removed} files.")
+            st.rerun()
 
     if DEFAULT_UPLOADS_DIR.exists():
         stored_files = [
@@ -904,12 +964,12 @@ def _render_documents_tab() -> None:
         stored_files = []
 
     if stored_files:
-        st.markdown("**Per-Document Reliability Sliders**")
+        st.markdown("**Per-document reliability sliders**")
         changed = False
         for fp in stored_files:
             cur_val = float(st.session_state["doc_reliabilities"].get(fp.name, 0.7))
             new_val = st.slider(
-                f"Reliability: `{fp.name}`",
+                f"Reliability · `{fp.name}`",
                 min_value=0.1,
                 max_value=1.0,
                 value=cur_val,
@@ -924,7 +984,7 @@ def _render_documents_tab() -> None:
 
     chunks = st.session_state.get("kb_chunks", [])
     if chunks:
-        st.markdown(f"**Indexed Chunks ({len(chunks)})**")
+        st.markdown(f"**Indexed chunks · {len(chunks)}**")
         df_chunks = pd.DataFrame(
             [
                 {
@@ -940,7 +1000,7 @@ def _render_documents_tab() -> None:
         )
         st.dataframe(df_chunks, use_container_width=True, hide_index=True)
 
-        st.markdown("**Test BM25 Retrieval**")
+        st.markdown("**Test BM25 retrieval**")
         test_q = st.text_input(
             "Retrieval test query",
             value="lending policy maximum DTI credit score payslip",
@@ -957,7 +1017,11 @@ def _render_documents_tab() -> None:
 
 
 def _render_graph_tab() -> None:
-    st.subheader("Interactive Evidence, Code Check & Attribution Graph")
+    _section(
+        "Evidence",
+        "Interactive evidence & attribution graph",
+        "Follow a decision from document evidence through code checks and reasoning steps — then rank likely error sources without another LLM call.",
+    )
     decision_id = st.session_state.get("decision_id")
     record = (
         (get_audit_record(decision_id) if decision_id else None)
@@ -977,13 +1041,13 @@ def _render_graph_tab() -> None:
 
         st.markdown(
             """
-            <div class="tc-chips" style="margin-bottom:0.65rem;">
-                <span class="tc-chip tc-chip-blue">● Blue Ellipse: Document Evidence</span>
-                <span class="tc-chip tc-chip-teal">⬡ Teal Hexagon: Code Rule Check</span>
-                <span class="tc-chip tc-chip-gray">■ Gray Box: Reasoning Step</span>
-                <span class="tc-chip tc-chip-green">◆ Diamond: Decision</span>
-                <span class="tc-chip tc-chip-red">- - Red Dashed: Conflict</span>
-                <span class="tc-chip tc-chip-amber">◎ Gold Border: Attribution Suspect</span>
+            <div class="tc-legend" aria-label="Graph legend">
+                <span class="tc-legend-item"><span class="tc-swatch tc-swatch-dot"></span>Document evidence</span>
+                <span class="tc-legend-item"><span class="tc-swatch tc-swatch-hex"></span>Code rule check</span>
+                <span class="tc-legend-item"><span class="tc-swatch tc-swatch-square"></span>Reasoning step</span>
+                <span class="tc-legend-item"><span class="tc-swatch tc-swatch-diamond"></span>Decision</span>
+                <span class="tc-legend-item"><span class="tc-swatch tc-swatch-line"></span>Conflict</span>
+                <span class="tc-legend-item"><span class="tc-swatch tc-swatch-ring"></span>Attribution suspect</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -994,12 +1058,12 @@ def _render_graph_tab() -> None:
 
         col_det, col_sus = st.columns(2, gap="large")
         with col_det:
-            st.markdown("**Node & Provenance Details**")
+            st.markdown("**Node & provenance details**")
             ev_rows = record.get("evidence", [])
             if ev_rows:
                 st.dataframe(pd.DataFrame(ev_rows), use_container_width=True, hide_index=True)
         with col_sus:
-            st.markdown("**Graph-Based Suspect Ranking**")
+            st.markdown("**Graph-based suspect ranking**")
             if attr is None:
                 attr = attribute_error_graph(record, verbalize_with_llm=False)
             ranked = attr.get("ranked", [])
@@ -1007,14 +1071,14 @@ def _render_graph_tab() -> None:
                 st.dataframe(pd.DataFrame(ranked), use_container_width=True, hide_index=True)
 
     st.divider()
-    st.subheader("Before vs. After the Graph (Honest Trade-Off)")
+    st.subheader("Before vs. after the graph")
     if record:
         bw = int(record.get("audit_bytes_without_graph", 0))
         bg = int(record.get("audit_bytes_with_graph", 0))
         c1, c2, c3 = st.columns(3)
-        c1.metric("Audit Bytes (Without Graph)", f"{bw:,} B")
-        c2.metric("Audit Bytes (With Graph)", f"{bg:,} B", delta=f"+{max(0, bg - bw):,} B storage overhead")
-        c3.metric("Lineage & Graph Attribution LLM Cost", "0 tokens", delta="vs O(N) LLM scan")
+        c1.metric("Audit bytes without graph", f"{bw:,} B")
+        c2.metric("Audit bytes with graph", f"{bg:,} B", delta=f"+{max(0, bg - bw):,} B storage overhead")
+        c3.metric("Graph attribution LLM cost", "0 tokens", delta="vs O(N) LLM scan")
 
     # Show benchmark graph-vs-no-graph figures if any run exists
     if RESULTS_ROOT.exists():
@@ -1031,7 +1095,11 @@ def _render_graph_tab() -> None:
 
 
 def _render_audit_ledger_tab() -> None:
-    st.subheader("Audit Ledger, Reviewer Outcomes, Source Reliability & Lineage")
+    _section(
+        "Workspace · audit",
+        "Audit ledger, outcomes & lineage",
+        "Every decision is an append-only record. Filter the trail, record a reviewer outcome, and trace how a source influenced past decisions.",
+    )
     records = load_all_audit_records()
 
     if not records:
@@ -1043,11 +1111,11 @@ def _render_audit_ledger_tab() -> None:
         outcomes = ["ALL", "Pending", "Confirmed", "Overturned"]
 
         with f1:
-            dom_f = st.selectbox("Filter Domain", options=domains)
+            dom_f = st.selectbox("Filter domain", options=domains)
         with f2:
-            lbl_f = st.selectbox("Filter Label", options=labels)
+            lbl_f = st.selectbox("Filter label", options=labels)
         with f3:
-            out_f = st.selectbox("Filter Outcome", options=outcomes)
+            out_f = st.selectbox("Filter outcome", options=outcomes)
 
         filtered = []
         for r in reversed(records):
@@ -1083,14 +1151,14 @@ def _render_audit_ledger_tab() -> None:
             st.dataframe(df, use_container_width=True, hide_index=True)
 
             id_options = [r["decision_id"] for r in filtered]
-            chosen_id = st.selectbox("Inspect Decision Record", options=id_options)
+            chosen_id = st.selectbox("Inspect decision record", options=id_options)
             selected_rec = get_audit_record(chosen_id)
 
             if selected_rec:
                 dl1, dl2, _ = st.columns([1, 1, 2])
                 with dl1:
                     st.download_button(
-                        "⬇ Download audit record (JSON)",
+                        "Download audit record (JSON)",
                         data=json.dumps(selected_rec, indent=2, ensure_ascii=False),
                         file_name=f"trustchain_audit_{chosen_id[:8]}.json",
                         mime="application/json",
@@ -1098,7 +1166,7 @@ def _render_audit_ledger_tab() -> None:
                     )
                 with dl2:
                     st.download_button(
-                        "⬇ Download audit report (Markdown)",
+                        "Download audit report (Markdown)",
                         data=_format_audit_markdown(selected_rec),
                         file_name=f"trustchain_report_{chosen_id[:8]}.md",
                         mime="text/markdown",
@@ -1107,10 +1175,10 @@ def _render_audit_ledger_tab() -> None:
 
                 c_left, c_right = st.columns([1.2, 1.0], gap="large")
                 with c_left:
-                    with st.expander("Full Audit Record JSON", expanded=True):
+                    with st.expander("Full audit record JSON", expanded=True):
                         st.json(selected_rec)
                 with c_right:
-                    st.markdown("**Reviewer Outcome & Dual Error Attribution**")
+                    st.markdown("**Reviewer outcome & dual error attribution**")
                     submitted = (
                         selected_rec.get("outcome") is not None
                         or chosen_id in st.session_state["submitted_feedback_ids"]
@@ -1118,9 +1186,9 @@ def _render_audit_ledger_tab() -> None:
                     if not submitted:
                         b1, b2 = st.columns(2)
                         with b1:
-                            c_ok = st.button("✅ Reviewer confirmed", key=f"led_ok_{chosen_id}", use_container_width=True)
+                            c_ok = st.button("Confirm decision", key=f"led_ok_{chosen_id}", use_container_width=True)
                         with b2:
-                            c_bad = st.button("❌ Reviewer overturned", key=f"led_bad_{chosen_id}", use_container_width=True)
+                            c_bad = st.button("Overturn decision", key=f"led_bad_{chosen_id}", use_container_width=True)
                         if c_ok or c_bad:
                             try:
                                 with st.spinner("Updating confidence and attributing errors..."):
@@ -1130,9 +1198,9 @@ def _render_audit_ledger_tab() -> None:
                             except Exception as exc:
                                 st.error(f"Could not update outcome: {exc}")
                     else:
-                        out_str = "✅ Reviewer Confirmed" if selected_rec.get("outcome") else "❌ Reviewer Overturned"
+                        out_str = "Reviewer confirmed" if selected_rec.get("outcome") else "Reviewer overturned"
                         st.success(
-                            f"Outcome: **{out_str}** · Post-Decision Category Confidence: "
+                            f"Outcome: **{out_str}** · post-decision category confidence: "
                             f"`{selected_rec.get('post_decision_confidence')}`"
                         )
                         if selected_rec.get("outcome") is False:
@@ -1146,7 +1214,7 @@ def _render_audit_ledger_tab() -> None:
     st.divider()
     col_rel, col_lin = st.columns(2, gap="large")
     with col_rel:
-        st.markdown("**Source Reliability Leaderboard (`data/source_reliability.json`)**")
+        st.markdown("**Source reliability leaderboard** · `data/source_reliability.json`")
         src_db = load_source_reliability_db()
         if src_db:
             rows = [
@@ -1166,7 +1234,7 @@ def _render_audit_ledger_tab() -> None:
             st.caption("No source reliability updates recorded yet.")
 
     with col_lin:
-        st.markdown("**Cross-Decision Lineage (`Impact of This Source`)**")
+        st.markdown("**Cross-decision lineage** · impact of this source")
         known_sources = sorted(
             {
                 ev.get("source")
@@ -1186,7 +1254,11 @@ def _render_audit_ledger_tab() -> None:
 
 
 def _render_benchmarks_tab() -> None:
-    st.subheader("Benchmark Suite & Ablation Results (Variants A–F)")
+    _section(
+        "Workspace · evaluation",
+        "Benchmark suite & ablations",
+        "Six pipeline variants (A–F) measured on the same seeded scenarios: accuracy, conflict F1, provenance integrity, calibration, and latency.",
+    )
     if not RESULTS_ROOT.exists():
         st.info("No benchmark results found yet. Run: `python -m benchmarks.run --limit 20 --variants A B C D E F`")
         return
@@ -1238,12 +1310,16 @@ def _render_benchmarks_tab() -> None:
 
     report_path = selected_dir / "report.md"
     if report_path.exists():
-        with st.expander("Generated Markdown Report (`report.md`)"):
+        with st.expander("Generated Markdown report · `report.md`"):
             st.markdown(report_path.read_text(encoding="utf-8"))
 
 
 def _render_about_tab() -> None:
-    st.subheader("What TrustChain AI Is (and Is Not)")
+    _section(
+        "About",
+        "What TrustChain AI is — and is not",
+        "Decision support for high-stakes approvals where a human stays accountable. Synthetic data, local inference, no black box.",
+    )
     st.markdown(
         """
         **TrustChain AI** is decision support for high-stakes approvals (loans, claims, vendor/access approvals) where a **human stays accountable**.
@@ -1251,7 +1327,7 @@ def _render_about_tab() -> None:
 
         > **"RAG finds the documents. TrustChain makes the decision defensible."**
 
-        ### Hybrid Architecture: "LLM Reads, Code Computes, Code Verifies"
+        ### Hybrid architecture: LLM reads, code computes, code verifies
         | Job | Performed By |
         | --- | --- |
         | Read unstructured policy text & extract candidate rules with verbatim quotes | **LLM** (`rules/extract.py`, with regex fallback) |
@@ -1262,10 +1338,10 @@ def _render_about_tab() -> None:
         | Plain-language applicant decline/approval reasons | **Code Templates** (`rules/reasons.py`) |
         | Soft narrative synthesis, missing-info prompts & error explanation | **LLM** (`engine/decision.py`) |
 
-        ### Why TrustChain ≠ Plain RAG or a Chatbot
-        - **Plain Chatbot**: No provenance, no arithmetic verification, no audit log, no learning loop.
-        - **Plain RAG**: Finds relevant chunks, but lets the LLM do math, skip outdated-version conflicts, and fabricate confidence.
-        - **TrustChain AI**: Enforces provenance overwrite, verifies rules against verbatim quotes, computes exact checks in Python, builds an evidence graph for attribution and $O(1)$ lineage, and learns per-source Beta reliability from real reviewer outcomes.
+        ### Why TrustChain is not plain RAG or a chatbot
+        - **Plain chatbot**: no provenance, no arithmetic verification, no audit log, no learning loop.
+        - **Plain RAG**: finds relevant chunks, but lets the LLM do math, skip outdated-version conflicts, and fabricate confidence.
+        - **TrustChain AI**: enforces provenance overwrite, verifies rules against verbatim quotes, computes exact checks in Python, builds an evidence graph for attribution and $O(1)$ lineage, and learns per-source Beta reliability from real reviewer outcomes.
         """
     )
 
@@ -1273,10 +1349,12 @@ def _render_about_tab() -> None:
 def main() -> None:
     st.set_page_config(
         page_title="TrustChain AI",
+        page_icon=str(PROJECT_ROOT / "ui" / "favicon.png"),
         layout="wide",
         initial_sidebar_state="collapsed",
     )
     inject_styles()
+    register_plotly_theme()
     _init_session_state()
 
     cfg = get_llm_config()
@@ -1284,22 +1362,12 @@ def main() -> None:
     _render_hero_banner(cfg["model"], ollama_up)
 
     scenarios = load_demo_scenarios()
-    (
-        tab_demo,
-        tab_decide,
-        tab_docs,
-        tab_graph,
-        tab_ledger,
-        tab_bench,
-        tab_about,
-    ) = st.tabs(
+    tab_demo, tab_decide, tab_graph, tab_workspace, tab_about = st.tabs(
         [
             "Guided Demo",
             "Decide",
-            "Documents",
-            "Evidence Graph",
-            "Audit Ledger",
-            "Benchmarks",
+            "Evidence",
+            "Workspace",
             "About",
         ]
     )
@@ -1308,16 +1376,28 @@ def main() -> None:
         _render_guided_demo_tab(ollama_up)
     with tab_decide:
         _render_decide_tab(scenarios, ollama_up)
-    with tab_docs:
-        _render_documents_tab()
     with tab_graph:
         _render_graph_tab()
-    with tab_ledger:
-        _render_audit_ledger_tab()
-    with tab_bench:
-        _render_benchmarks_tab()
+    with tab_workspace:
+        sub_docs, sub_ledger, sub_bench = st.tabs(
+            ["Documents", "Audit ledger", "Benchmarks"]
+        )
+        with sub_docs:
+            _render_documents_tab()
+        with sub_ledger:
+            _render_audit_ledger_tab()
+        with sub_bench:
+            _render_benchmarks_tab()
     with tab_about:
         _render_about_tab()
+
+    st.markdown(
+        '<div class="tc-footer">'
+        "<span>TrustChain AI · local-first decision audit</span>"
+        "<span>synthetic data · no cloud inference</span>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
 
 if __name__ == "__main__":

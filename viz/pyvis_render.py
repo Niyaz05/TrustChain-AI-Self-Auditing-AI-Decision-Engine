@@ -1,6 +1,7 @@
 """PyVis HTML rendering for TrustChain AI evidence graphs."""
 
 import json
+import math
 from typing import Any, List, Optional
 
 import networkx as nx
@@ -34,9 +35,9 @@ def _sanitize_graph(
         nid = str(node_id)
         if nid in highlight_set:
             safe_attrs["color"] = {
-                "background": safe_attrs.get("color", "#4A90D9"),
-                "border": "#F59E0B",
-                "highlight": {"background": "#F59E0B", "border": "#FDE68A"},
+                "background": safe_attrs.get("color", "#8FB4FF"),
+                "border": "#F5B942",
+                "highlight": {"background": "#F5B942", "border": "#FFE2A8"},
             }
             safe_attrs["borderWidth"] = 5
             safe_attrs["title"] = f"[ATTRIBUTION SUSPECT] {safe_attrs.get('title', '')}"
@@ -56,8 +57,8 @@ def render_graph(
 ) -> str:
     """Render a NetworkX DiGraph to an interactive PyVis HTML string in memory."""
     safe_graph = _sanitize_graph(graph, highlight_ids=highlight_ids)
-    bgcolor = "#0F172A" if dark else "#FFFFFF"
-    font_color = "#E5E7EB" if dark else "#333333"
+    bgcolor = "#11151C" if dark else "#FFFFFF"
+    font_color = "#D5DCE6" if dark else "#333333"
     net = Network(
         height=height,
         width="100%",
@@ -65,18 +66,32 @@ def render_graph(
         bgcolor=bgcolor,
         font_color=font_color,
     )
+    # A deterministic layout keeps the graph stable across reruns and avoids
+    # physics drift that can push nodes outside the visible canvas.
+    if safe_graph.number_of_nodes() > 1:
+        spring_k = 2.2 / math.sqrt(safe_graph.number_of_nodes())
+        pos = nx.spring_layout(safe_graph, seed=42, k=spring_k, iterations=400)
+        for nid, (px, py) in pos.items():
+            safe_graph.nodes[nid]["x"] = float(px * 600)
+            safe_graph.nodes[nid]["y"] = float(py * 600)
+
     net.from_nx(safe_graph)
 
+    # Halo the node labels so they stay legible where edges cross them.
+    for node in net.nodes:
+        node.setdefault("font", {})
+        node["font"].update(
+            {
+                "face": "Inter, -apple-system, Segoe UI, sans-serif",
+                "size": 12,
+                "color": font_color,
+                "strokeWidth": 3,
+                "strokeColor": bgcolor,
+            }
+        )
+
     options = {
-        "physics": {
-            "enabled": True,
-            "solver": "barnesHut",
-            "barnesHut": {
-                "gravitationalConstant": -8000,
-                "springLength": 200,
-                "springConstant": 0.04,
-            },
-        },
+        "physics": {"enabled": False},
         "edges": {
             "smooth": {
                 "enabled": True,
@@ -89,4 +104,61 @@ def render_graph(
         },
     }
     net.set_options(json.dumps(options))
-    return net.generate_html()
+    html = net.generate_html()
+
+    # PyVis ships light-theme Bootstrap chrome. Override it so the canvas sits
+    # flush inside the app's dark surface, and fit the view whenever the iframe
+    # gets a real size so wide graphs are not clipped at the edges.
+    border = "#2A303A" if dark else "#E2E6EC"
+    theme_css = f"""
+    <style>
+      html, body {{ background: {bgcolor}; margin: 0; }}
+      .card {{ background: {bgcolor}; border: 1px solid {border}; border-radius: 12px; }}
+      #mynetwork {{ border: 1px solid {border}; border-radius: 12px; }}
+    </style>
+    """
+    fit_js = """
+    <script>
+      (function () {
+        var tries = 0;
+        function settle() {
+          if (typeof network === "undefined" || !network) {
+            if (tries++ < 40) return setTimeout(settle, 100);
+            return;
+          }
+          var lastW = 0;
+          var lastH = 0;
+          function freeze() {
+            var canvas = document.getElementById("mynetwork");
+            if (!canvas) return;
+            var w = canvas.clientWidth;
+            var h = canvas.clientHeight;
+            if (!w || !h) return; // Streamlit keeps inactive tabs at 0x0
+            network.setOptions({ physics: false });
+            if (w !== lastW || h !== lastH) {
+              lastW = w;
+              lastH = h;
+              network.fit({ animation: false });
+            }
+          }
+          network.once("stabilizationIterationsDone", freeze);
+          network.once("stabilized", freeze);
+          setTimeout(freeze, 250);
+          setTimeout(freeze, 2500);
+          // Re-fit when the iframe becomes visible (hidden tabs report 0x0)
+          // or when Streamlit resizes the component.
+          if (window.ResizeObserver) {
+            new ResizeObserver(function () {
+              requestAnimationFrame(freeze);
+            }).observe(document.getElementById("mynetwork"));
+          }
+          window.addEventListener("resize", freeze);
+        }
+        if (document.readyState === "complete") settle();
+        else window.addEventListener("load", settle);
+      })();
+    </script>
+    """
+    html = html.replace("</head>", theme_css + "</head>")
+    html = html.replace("</body>", fit_js + "</body>")
+    return html

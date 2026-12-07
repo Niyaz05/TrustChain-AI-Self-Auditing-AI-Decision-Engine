@@ -23,10 +23,10 @@ def _add_unique_node(graph: nx.DiGraph, node_id: str, **attrs: object) -> bool:
 def _decision_color(confidence: float) -> str:
     """Return node color based on calibrated confidence thresholds."""
     if confidence >= 0.7:
-        return "#27AE60"
+        return "#3DD68C"
     if confidence >= 0.4:
-        return "#F39C12"
-    return "#E74C3C"
+        return "#F5B942"
+    return "#FF7B7B"
 
 
 def build_graph(decision: DecisionOutput) -> nx.DiGraph:
@@ -46,7 +46,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
                 item.id,
                 label=item.id,
                 title=f"[CODE CHECK] {item.content}",
-                color="#14B8A6",
+                color="#4ECDC4",
                 shape="hexagon",
                 size=24.0,
                 node_type="code_check",
@@ -64,7 +64,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
                 item.id,
                 label=item.id,
                 title=title,
-                color="#4A90D9",
+                color="#8FB4FF",
                 shape="ellipse",
                 size=float(15.0 + item.reliability * 20.0),
                 node_type="evidence",
@@ -88,7 +88,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
                         graph.add_edge(
                             src_eid,
                             chk_id,
-                            color="#14B8A6",
+                            color="#4ECDC4",
                             width=1.5,
                             edge_type="code_input",
                         )
@@ -109,7 +109,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
         graph.add_edge(
             ev_a,
             ev_b,
-            color="#E74C3C",
+            color="#FF7B7B",
             width=3.0,
             dashes=True,
             arrows="to;from",
@@ -126,7 +126,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
             r_id,
             label=r_id,
             title=step,
-            color="#8C8C8C",
+            color="#8792A3",
             shape="box",
             size=12,
             node_type="reasoning",
@@ -136,14 +136,14 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
         referenced = set(re.findall(r"(?:CHK_\d+|E\d+)", step))
         for ev_id in sorted(referenced):
             if ev_id in evidence_ids:
-                edge_col = "#14B8A6" if ev_id in code_check_ids else "#AAAAAA"
+                edge_col = "#4ECDC4" if ev_id in code_check_ids else "#5B6678"
                 graph.add_edge(ev_id, r_id, color=edge_col, width=1.5, edge_type="support")
 
     for idx in range(len(reasoning_ids) - 1):
         graph.add_edge(
             reasoning_ids[idx],
             reasoning_ids[idx + 1],
-            color="#AAAAAA",
+            color="#5B6678",
             width=1.0,
             edge_type="chain",
         )
@@ -170,7 +170,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
         graph.add_edge(
             reasoning_ids[-1],
             decision_id,
-            color="#27AE60",
+            color="#3DD68C",
             width=2.0,
             edge_type="conclusion",
         )
@@ -180,7 +180,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
                 graph.add_edge(
                     chk_id,
                     reasoning_ids[0],
-                    color="#14B8A6",
+                    color="#4ECDC4",
                     width=1.5,
                     edge_type="support",
                 )
@@ -189,7 +189,7 @@ def build_graph(decision: DecisionOutput) -> nx.DiGraph:
             graph.add_edge(
                 ev_id,
                 decision_id,
-                color="#27AE60",
+                color="#3DD68C",
                 width=2.0,
                 edge_type="conclusion",
             )

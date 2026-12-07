@@ -12,15 +12,9 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from viz.theme import CHART_TEMPLATE, VARIANT_COLORS
+
 RESULTS_ROOT = Path(__file__).resolve().parent / "results"
-VARIANT_COLORS = {
-    "A": "#95A5A6",
-    "B": "#E67E22",
-    "C": "#3498DB",
-    "D": "#2ECC71",
-    "E": "#9B59B6",
-    "F": "#14B8A6",
-}
 
 
 def resolve_run_dir(run_arg: str) -> Path:
@@ -87,7 +81,7 @@ def build_plotly_figures(
         yaxis_title="Observed Accuracy",
         xaxis=dict(range=[0, 1.02]),
         yaxis=dict(range=[0, 1.05]),
-        template="plotly_dark",
+        template=CHART_TEMPLATE,
         height=380,
     )
     figs["reliability_diagram"] = fig_rel
@@ -133,7 +127,7 @@ def build_plotly_figures(
         yaxis_title="Score (0-1)",
         yaxis=dict(range=[0, 1.08]),
         barmode="group",
-        template="plotly_dark",
+        template=CHART_TEMPLATE,
         height=380,
     )
     figs["accuracy_conflict_ci"] = fig_ci
@@ -166,7 +160,7 @@ def build_plotly_figures(
         yaxis_title="Rate (0-1)",
         yaxis=dict(range=[0, 1.05]),
         barmode="group",
-        template="plotly_dark",
+        template=CHART_TEMPLATE,
         height=360,
     )
     figs["hallucination_before_after"] = fig_hal
@@ -189,7 +183,7 @@ def build_plotly_figures(
         )
         fig_cm.update_layout(
             title=f"Confusion Matrix (Variant {cm_var})",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=360,
         )
         figs["confusion_matrix"] = fig_cm
@@ -220,7 +214,7 @@ def build_plotly_figures(
             title="Learning Curve: Eval Split ECE & Brier vs. Feedback Rounds",
             xaxis_title="Feedback Rounds Applied on Calibration Split",
             yaxis_title="Error (Lower is Better)",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=360,
         )
         figs["learning_curve"] = fig_lc
@@ -264,7 +258,7 @@ def build_plotly_figures(
         fig_attr.update_layout(
             title="Error Attribution: LLM-Only vs. Graph-Based Accuracy & Token Cost",
             barmode="group",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=380,
         )
         fig_attr.update_yaxes(title_text="Accuracy (0-1)", range=[0, 1.05], secondary_y=False)
@@ -336,7 +330,7 @@ def build_plotly_figures(
         fig_res.update_layout(
             title="Resource Breakdown per Variant",
             barmode="stack",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=390,
         )
         figs["resource_breakdown"] = fig_res
@@ -365,7 +359,7 @@ def build_plotly_figures(
             fig_mm.add_trace(go.Bar(name="Retry Rate", x=models, y=ret_l, marker_color="#E74C3C"), row=1, col=1)
             fig_mm.add_trace(go.Bar(name="Latency (s)", x=models, y=lat_l, marker_color="#3498DB"), row=1, col=2)
             fig_mm.update_layout(
-                title="Multi-Model Comparison", barmode="group", template="plotly_dark", height=370
+                title="Multi-Model Comparison", barmode="group", template=CHART_TEMPLATE, height=370
             )
             figs["multi_model_comparison"] = fig_mm
 
@@ -396,7 +390,7 @@ def build_plotly_figures(
         )
         fig_hm.update_layout(
             title="Accuracy by Scenario Type Across Variants",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=400,
         )
         figs["per_type_heatmap"] = fig_hm
@@ -430,7 +424,7 @@ def build_plotly_figures(
                 yaxis_title="Score (0-1)",
                 yaxis=dict(range=[0, 1.08]),
                 barmode="group",
-                template="plotly_dark",
+                template=CHART_TEMPLATE,
                 height=370,
             )
             figs["loan_a_vs_f"] = fig_af
@@ -458,7 +452,7 @@ def build_plotly_figures(
             title="Audit Record Size Overhead: Without vs. With Graph (Bytes)",
             yaxis_title="Mean Bytes / Decision",
             barmode="group",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=350,
         )
         figs["audit_bytes_comparison"] = fig_bytes
@@ -500,7 +494,7 @@ def build_plotly_figures(
         fig_lin.update_layout(
             title="Lineage Impact Analysis Scaling: Graph Index (0 Calls) vs. LLM Scan",
             xaxis_title="Audit Log Size (Past Decisions)",
-            template="plotly_dark",
+            template=CHART_TEMPLATE,
             height=370,
         )
         fig_lin.update_yaxes(title_text="Total Tokens", secondary_y=False)

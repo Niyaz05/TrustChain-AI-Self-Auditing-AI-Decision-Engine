@@ -350,13 +350,111 @@ The UI shows a "Cost of this decision" tile. Expect the LLM call to dominate tim
 
 ---
 
-## 15. UI Architecture
+## 15. UI Architecture and Design System
 
-- **Tabs:** Guided Demo (default), Decide, Documents, Evidence Graph, Audit Ledger, Benchmarks, About. No sidebar.
-- **Four-state Decision Card** (`ui/decision_card.py`): `idle`, `running`, `done`, `error`. It exists because the earlier card rendered only when a result existed, so it looked blank before a run or after a rerun. State lives in `st.session_state`, and an `AppTest` checks that no state renders empty.
-- **Guided Demo flow:** pick a case, run live audit, inspect the trail, reviewer outcome, system learns.
-- **Replay mode:** plays a recorded real run from `data/demo_cache/`, labelled "Replay of a recorded real run". Created by `python -m demo.record_cache`. A replay must never be presented as live.
-- **Human in the loop:** extracted applicant facts can be edited and the case re-run.
+The app is a single Streamlit page with no sidebar. The visual layer is a token-driven design system in `ui/styles.py`, applied on top of Streamlit's widgets rather than replacing them. The goal is an audit instrument: calm, dense, readable, and explicit about state.
+
+### 15.1 Navigation
+
+Five top-level tabs, in task order:
+
+1. **Guided Demo** (default)
+2. **Decide**
+3. **Evidence**
+4. **Workspace**
+5. **About**
+
+**Workspace** nests three secondary tabs: **Documents**, **Audit ledger**, **Benchmarks**. This replaced the earlier seven top-level tabs (Guided Demo, Decide, Documents, Evidence Graph, Audit Ledger, Benchmarks, About). The reduction follows the OpenDesign hierarchy rule: reserve the primary tab row for the five jobs a user actually switches between, and group the administrative surfaces under one workspace.
+
+The guided flow is shown as one connected five-step sequence: **Pick a case → Run live audit → Inspect the trail → Reviewer outcome → System learns**. Completed steps get a check glyph, the current step gets an accent number and underline, and upcoming steps stay muted. This uses uniform connectedness instead of five unrelated cards.
+
+### 15.2 Design system (`ui/styles.py`)
+
+The stylesheet is token-driven, so no widget hard-codes a colour or type size. It has thirteen sections: design tokens; canvas and base type; hero; status pills; guided-demo progress; section headers and panels; KPI tiles; decision badge and cost strip; reasoning stepper; graph legend; empty states; Streamlit widgets; motion and responsive rules.
+
+The rules were taken from the OpenDesign repository (`https://github.com/nexu-io/open-design`). Only the guidance was consumed: the repository was sparse-cloned to inspect `craft/`, `design-systems/`, `design-templates/`, `skills/`, and `docs/`, and the app was refined directly rather than running the repository's Node application.
+
+Tokens follow the OpenDesign craft rules used for this pass:
+
+- **One accent.** `--tc-accent: #2C5BD6` with `--tc-accent-text: #8FB4FF` for text and focus rings. Accent is reserved for the primary action, the current step, and focus.
+- **Semantic colour is reserved for state.** Success `#3DD68C`, warning `#F5B942`, danger `#FF7B7B`. Status colours never decorate neutral content.
+- **Neutral ink surfaces.** Background `#0B0D12`, surface `#11151C`, raised surfaces `#161B24` / `#1D2430`. Hairline borders are `rgba(255,255,255,0.08)` and `0.16`; there is no glass blur.
+- **Three-weight sans plus mono.** Inter / SF Pro for prose and controls; SF Mono for instrument labels, IDs, metrics, and tabular data. Type sizes are tokens from `0.6875rem` to `2.5rem`.
+- **8-point spacing.** `--tc-gap: 8px`, `--tc-gap-lg: 24px`; radii are `6 / 10 / 14px`.
+- **No decorative gradients.** The hero is a flat surface with a hairline border. There is no gradient headline, no glow, and no oversized decorative icon.
+- **Explicit states.** Buttons, inputs, selects, expanders, uploaders, and tabs define hover, `:focus-visible`, active, and disabled treatments. Focus rings use the accent text colour with a 2px offset.
+- **Reduced motion.** `prefers-reduced-motion: reduce` collapses animation and transition durations and disables smooth scrolling.
+
+`.streamlit/config.toml` matches the tokens for the parts Streamlit paints before custom CSS loads: dark base, accent `#2C5BD6`, background `#0B0D12`, secondary background `#11151C`, text `#F2F5F9`, minimal toolbar, usage stats off. `ui/favicon.svg` and `ui/favicon.png` replace the default page icon.
+
+### 15.3 Page shell, hero, and content rhythm
+
+- The hero is now a two-column flat panel. The left column carries an eyebrow, the product name, a two-line value statement, and the `01 LLM reads · 02 Code computes · 03 Code verifies` pipeline strip. The right column is a metadata block: runtime status pill, model name, and audit-record count.
+- The runtime pill is semantic: green `Ollama connected` when live, amber `Ollama offline · replay ready` when replay is the only option. It never says "live" for a replay.
+- Section headers use a shared `_section(eyebrow, title, body)` helper: uppercase mono eyebrow, sentence-case title, one-line lead. Panel headers use `_panel_head(title, sub)`. This removed the one-off headings that had drifted in size and colour.
+- **Streamlit widgets are no longer wrapped in raw HTML divs.** Earlier `.tc-card` wrappers around `st.*` calls broke widget layout because Streamlit mounts its own React roots. The replacement is native `st.columns(..., border=True)` and `st.container(border=True)`, which keeps widgets interactive and still gives a bordered surface.
+- Labels are sentence case. Emoji feature icons and emoji checkmarks were removed; status is carried by text (`Pass`, `Fail`, `Pending`, `Overturned`) and CSS shapes (dot, hexagon, square, diamond, line, ring).
+
+### 15.4 Decision card (`ui/decision_card.py`)
+
+The card has four explicit states so it is never blank:
+
+- **idle** — explains what a run will produce and offers `Run an example` when a replay is available.
+- **running** — progress label and the stages being executed.
+- **done** — decision badge (APPROVE / REJECT / ESCALATE), replay pill when applicable, the decision question as the headline, metadata caption, confidence gauge, KPI strip (evidence, checks passed, conflicts, missing info), cost strip (latency, tokens, audit bytes), conflict alert, reasoning stepper, code checks, and reviewer outcome.
+- **error** — a readable failure message plus a retry path.
+
+The gauge uses the shared Plotly theme and semantic bands. The KPI and cost strips use the mono type ramp, so numbers align and scan vertically. Review buttons are grouped under the reviewer outcome step. Pass/fail is text, not colour alone, so the card remains legible without colour perception.
+
+### 15.5 Charts and evidence graphs
+
+- `viz/theme.py` registers one Plotly template, `trustchain`, with the same ink, grid, legend, hover, and type tokens as the app. `app.py` calls `register_plotly_theme()`; `benchmarks/report.py` reuses the template and the shared `VARIANT_COLORS` palette instead of `plotly_dark` and local colour constants.
+- `engine/graph_builder.py` and `viz/pyvis_render.py` use the same node palette: blue evidence, teal code checks, neutral reasoning steps, amber decision, red conflict edges, amber attribution suspects.
+- The PyVis renderer was hardened for the new shell:
+  - the light PyVis/Bootstrap card chrome is overridden to the app's dark surface and hairline border;
+  - a deterministic `spring_layout(seed=42)` replaces live physics, so nodes do not drift out of frame between reruns;
+  - `network.fit()` runs when the iframe first has a non-zero size and again when it becomes visible or resizes (hidden Streamlit tabs report `0x0`), so switching tabs no longer clips the graph;
+  - node labels use a background-coloured halo so they stay readable where edges cross them.
+- The graph legend uses CSS shapes rather than emoji or external icons.
+
+### 15.6 Accessibility and interaction
+
+- Every control has a visible keyboard focus ring; tab panels keep Streamlit's native keyboard behaviour.
+- Status is never conveyed by colour alone: pills include text, decision badges include the label, and checks include `Pass` / `Fail`.
+- The page is responsive at `900px`: the hero collapses to one column and metadata wraps below the title.
+- Motion is limited to short fades and reduced-motion is honoured.
+- Tables keep a bordered surface, mono uppercase column headers, and readable row height.
+
+### 15.7 What changed in this refinement
+
+| Area | Change | Files |
+| --- | --- | --- |
+| Design tokens | Replaced ad-hoc CSS with a 13-section token system: surfaces, accent, semantic states, type ramp, spacing, radii, focus, reduced motion | `ui/styles.py` |
+| Theme bootstrap | Matched Streamlit's pre-paint palette to the tokens; minimal toolbar; page icon | `.streamlit/config.toml`, `ui/favicon.svg`, `ui/favicon.png` |
+| Navigation | Seven top-level tabs reduced to five; Documents / Audit ledger / Benchmarks nested under Workspace | `app.py` |
+| Hero | Flat two-column hero with eyebrow, value statement, pipeline strip, runtime/model/audit meta; removed gradient and emoji | `app.py`, `ui/styles.py` |
+| Demo progress | Connected five-step bar with complete / current / upcoming states | `app.py`, `ui/styles.py` |
+| Layout wrappers | Replaced broken HTML `div` cards around widgets with `st.columns(border=True)` and `st.container(border=True)` | `app.py` |
+| Workspace actions | Stacked the sample-load and clear actions full-width so their labels no longer truncate in a narrow three-column row | `app.py` |
+| Headings | Shared `_section` / `_panel_head` / `_status_pill` helpers; sentence-case labels | `app.py` |
+| Decision card | Four explicit states, decision badge, metadata caption, KPI and cost strips, conflict alert, reasoning stepper, text Pass/Fail, themed gauge, hidden modebar | `ui/decision_card.py` |
+| Reviewer outcome | Confirmed uses the success treatment; overturned uses the warning treatment, so the colour matches the meaning | `ui/decision_card.py` |
+| Charts | One shared Plotly `trustchain` template and variant palette | `viz/theme.py`, `benchmarks/report.py`, `ui/decision_card.py`, `app.py` |
+| Evidence graph | Dark chrome, deterministic layout, fit-on-visible, label halo; palette aligned with the app | `viz/pyvis_render.py`, `engine/graph_builder.py` |
+| Copy and icons | Emoji feature icons and checkmarks removed; status shapes and text used instead | `app.py`, `ui/decision_card.py` |
+
+### 15.8 Verification
+
+- `./venv/bin/python -m py_compile app.py ui/styles.py ui/decision_card.py viz/theme.py viz/pyvis_render.py benchmarks/report.py engine/graph_builder.py` passes.
+- Headless Chrome screenshots at `1440×1200` were taken for: home, decision-card idle state, decision-card done state (top, mid, lower), Workspace → Documents, Workspace → Audit ledger, Workspace → Benchmarks, and Evidence.
+- The top-level tab selection, nested Workspace tabs, and the connected step bar render with the intended selected/unselected treatment.
+- The Evidence graph fits all 18 nodes after the visibility fix; switching tabs and resizing no longer clips nodes.
+- The only console noise is a PyVis-generated `Unexpected identifier 'Streamlit'` page error from the graph's embedded HTML; it does not block rendering. Streamlit's `use_container_width` deprecation warnings remain and are UI-neutral.
+
+### 15.9 Replay and human-in-the-loop behaviour
+
+- **Replay mode:** plays a recorded real run from `data/demo_cache/`, labelled "Replay of a recorded real run". Created by `python -m demo.record_cache`. A replay is never presented as live.
+- **Human in the loop:** extracted applicant facts can be edited and the case re-run from the same card.
 
 ---
 

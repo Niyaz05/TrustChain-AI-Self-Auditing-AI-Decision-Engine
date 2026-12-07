@@ -15,43 +15,49 @@ from feedback.confidence_store import (
     load_source_reliability_db,
     update_confidence,
 )
+from viz.theme import CHART_TEMPLATE
 
 
 def make_confidence_gauge(confidence: float, label: str) -> go.Figure:
     """Create a dark-themed Plotly radial gauge for decision confidence."""
     bar_color = (
-        "#10B981"
+        "#3DD68C"
         if confidence >= 0.7
-        else ("#F59E0B" if confidence >= 0.4 else "#EF4444")
+        else ("#F5B942" if confidence >= 0.4 else "#FF7B7B")
     )
     fig = go.Figure(
         go.Indicator(
             mode="gauge+number",
             value=round(confidence * 100, 1),
-            number={"suffix": "%", "font": {"size": 26, "color": "#F8FAFC"}},
+            number={"suffix": "%", "font": {"size": 28, "color": "#F2F5F9"}},
             title={
-                "text": f"Calibrated Confidence ({label})",
-                "font": {"size": 12, "color": "#94A3B8"},
+                "text": f"Calibrated confidence · {label}",
+                "font": {"size": 12, "color": "#8792A3"},
             },
             gauge={
-                "axis": {"range": [0, 100], "tickcolor": "#64748B"},
-                "bar": {"color": bar_color},
-                "bgcolor": "rgba(15, 23, 42, 0.8)",
+                "axis": {
+                    "range": [0, 100],
+                    "tickcolor": "#8792A3",
+                    "tickfont": {"size": 10, "color": "#8792A3"},
+                },
+                "bar": {"color": bar_color, "thickness": 0.34},
+                "bgcolor": "rgba(22, 27, 36, 0.9)",
                 "borderwidth": 1,
-                "bordercolor": "rgba(148, 163, 184, 0.25)",
+                "bordercolor": "rgba(255, 255, 255, 0.16)",
                 "steps": [
-                    {"range": [0, 40], "color": "rgba(239, 68, 68, 0.14)"},
-                    {"range": [40, 70], "color": "rgba(245, 158, 11, 0.14)"},
-                    {"range": [70, 100], "color": "rgba(16, 185, 129, 0.14)"},
+                    {"range": [0, 40], "color": "rgba(255, 123, 123, 0.10)"},
+                    {"range": [40, 70], "color": "rgba(245, 185, 66, 0.10)"},
+                    {"range": [70, 100], "color": "rgba(61, 214, 140, 0.10)"},
                 ],
             },
         )
     )
     fig.update_layout(
-        height=195,
-        margin=dict(l=18, r=18, t=30, b=8),
+        template=CHART_TEMPLATE,
+        height=190,
+        margin=dict(l=22, r=22, t=34, b=8),
         paper_bgcolor="rgba(0,0,0,0)",
-        font={"color": "#E5E7EB"},
+        font={"color": "#D5DCE6"},
     )
     return fig
 
@@ -72,11 +78,12 @@ def render_decision_card(
     if card_state == "running":
         st.markdown(
             """
-            <div class="tc-skeleton">
-                <span class="tc-chip tc-chip-blue">Running Hybrid Audit Pipeline...</span>
-                <p style="color:#CBD5E1;margin-top:0.65rem;">
-                    Executing deterministic rule extraction &amp; arithmetic checks alongside local LLM reasoning,
-                    provenance verification, and confidence calibration.
+            <div class="tc-empty">
+                <span class="tc-status is-accent">Running hybrid audit pipeline</span>
+                <h3>Building the decision record</h3>
+                <p>
+                    Extracting deterministic facts and arithmetic checks alongside local LLM
+                    reasoning, provenance verification, and confidence calibration.
                 </p>
             </div>
             """,
@@ -88,12 +95,14 @@ def render_decision_card(
         safe_err = html_lib.escape(error_message or "Unknown execution error.")
         st.markdown(
             f"""
-            <div class="tc-card" style="border-color:rgba(239,68,68,0.45);">
-                <span class="tc-chip tc-chip-red">Audit Run Failed</span>
-                <p style="color:#FCA5A5;margin-top:0.65rem;">{safe_err}</p>
-                <p style="color:#94A3B8;font-size:0.85rem;">
-                    Check that Ollama is running (<code>ollama serve</code>) and the tag in <code>.env</code> matches <code>ollama list</code>,
-                    or toggle <b>Use recorded run</b> in Guided Demo to replay a verified local run.
+            <div class="tc-empty">
+                <span class="tc-status is-danger">Audit run failed</span>
+                <h3>No decision was recorded</h3>
+                <p>{safe_err}</p>
+                <p>
+                    Check that Ollama is running (<code>ollama serve</code>) and that the tag in
+                    <code>.env</code> matches <code>ollama list</code>, or enable
+                    <b>Use recorded run</b> in Guided Demo to replay a verified local run.
                 </p>
             </div>
             """,
@@ -104,17 +113,15 @@ def render_decision_card(
     if card_state == "idle" or not record:
         st.markdown(
             """
-            <div class="tc-skeleton">
-                <span class="tc-chip tc-chip-teal">Ready for Auditable Evaluation</span>
-                <h4 style="color:#F8FAFC;margin:0.65rem 0 0.35rem 0;">Live Decision Card</h4>
-                <p style="color:#CBD5E1;font-size:0.9rem;">
-                    Run a case to inspect:
-                </p>
-                <ul style="color:#94A3B8;font-size:0.86rem;margin-bottom:0.4rem;">
-                    <li><b>Decision Label</b> (APPROVE / REJECT / ESCALATE) computed by code rules</li>
-                    <li><b>Code Checks Table</b> (exact DTI, LTV, score, tenure formulas &amp; E-IDs)</li>
-                    <li><b>Conflicts &amp; Missing Info</b> with deterministic confidence caps</li>
-                    <li><b>Applicant-Facing Reasons</b> &amp; <b>Resource Cost</b> breakdown</li>
+            <div class="tc-empty">
+                <span class="tc-status is-accent">Ready for auditable evaluation</span>
+                <h3>Live decision card</h3>
+                <p>Run a case to inspect:</p>
+                <ul>
+                    <li><b>Decision label</b> — APPROVE / REJECT / ESCALATE, computed by code rules</li>
+                    <li><b>Code checks</b> — exact DTI, LTV, score and tenure formulas with evidence IDs</li>
+                    <li><b>Conflicts &amp; missing info</b> — with deterministic confidence caps</li>
+                    <li><b>Applicant reasons</b> and the resource cost of the decision</li>
                 </ul>
             </div>
             """,
@@ -122,7 +129,7 @@ def render_decision_card(
         )
         if on_load_example is not None:
             if st.button(
-                "Run an example (Load L2 Conflict Case)",
+                "Run an example: load the L2 conflict case",
                 key=f"{key_prefix}_load_l2_example",
                 use_container_width=True,
             ):
@@ -143,19 +150,31 @@ def render_decision_card(
     reasons = rec.get("applicant_reasons", [])
     stage_log = rec.get("stage_log", [])
 
-    chips_html = f'<span class="tc-badge-lg tc-badge-{html_lib.escape(lbl)}">{html_lib.escape(lbl)}</span>'
+    chips_html = (
+        f'<div class="tc-decision-head">'
+        f'<span class="tc-badge tc-badge-{html_lib.escape(lbl)}">{html_lib.escape(lbl)}</span>'
+    )
     if is_replay:
         model_tag = (replay_meta or {}).get("recorded_by_model", "gemma4")
         chips_html += (
-            f' <span class="tc-chip tc-chip-amber">Replay of a recorded real run ({html_lib.escape(str(model_tag))})</span>'
+            f'<span class="tc-status is-warn">Replay of a recorded run · {html_lib.escape(str(model_tag))}</span>'
         )
+    chips_html += "</div>"
     st.markdown(chips_html, unsafe_allow_html=True)
     st.markdown(f"#### {rec.get('decision', '')}")
+    meta_bits = []
+    if rec.get("decision_id"):
+        meta_bits.append(f"Decision `{rec['decision_id']}`")
+    if rec.get("timestamp"):
+        meta_bits.append(f"filed {html_lib.escape(str(rec['timestamp'])[:19])}")
+    if meta_bits:
+        st.caption(" · ".join(meta_bits))
 
     st.plotly_chart(
         make_confidence_gauge(conf, lbl),
         use_container_width=True,
         key=f"{key_prefix}_gauge_{rec['decision_id']}",
+        config={"displayModeBar": False},
     )
 
     ev_cnt = len(rec.get("evidence", []))
@@ -163,33 +182,42 @@ def render_decision_card(
     chk_text = f"{passed_cnt}/{len(checks)}" if checks else "N/A"
     st.markdown(
         f"""
-        <div class="tc-tile-grid">
-            <div class="tc-tile"><div class="tc-tile-label">Evidence</div><div class="tc-tile-value">{ev_cnt}</div></div>
-            <div class="tc-tile"><div class="tc-tile-label">Checks Passed</div><div class="tc-tile-value">{chk_text}</div></div>
-            <div class="tc-tile"><div class="tc-tile-label">Conflicts</div><div class="tc-tile-value">{len(conflicts)}</div></div>
-            <div class="tc-tile"><div class="tc-tile-label">Missing Info</div><div class="tc-tile-value">{len(missing)}</div></div>
+        <div class="tc-kpi-grid">
+            <div class="tc-kpi"><div class="tc-kpi-label">Evidence</div><div class="tc-kpi-value">{ev_cnt}</div></div>
+            <div class="tc-kpi"><div class="tc-kpi-label">Checks passed</div><div class="tc-kpi-value">{chk_text}</div></div>
+            <div class="tc-kpi"><div class="tc-kpi-label">Conflicts</div><div class="tc-kpi-value">{len(conflicts)}</div></div>
+            <div class="tc-kpi"><div class="tc-kpi-label">Missing info</div><div class="tc-kpi-value">{len(missing)}</div></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # Cost of this decision tile (time, tokens, trace size, code-vs-LLM split)
+    # Cost of this decision (time, tokens, trace size, code-vs-LLM split)
     lat_s = float(usage.get("latency_s", 0.0))
     p_tok = int(usage.get("prompt_tokens", 0))
     c_tok = int(usage.get("completion_tokens", 0))
-    est_tag = " (est.)" if usage.get("estimated") else ""
+    est_tag = " est." if usage.get("estimated") else ""
     b_with = int(rec.get("audit_bytes_with_graph", 0))
     b_no = int(rec.get("audit_bytes_without_graph", 0))
     code_s = sum(float(s.get("duration_s", 0.0)) for s in stage_log if s.get("actor") == "code")
     llm_s = sum(float(s.get("duration_s", 0.0)) for s in stage_log if s.get("actor") == "llm")
     st.markdown(
         f"""
-        <div class="tc-tile" style="text-align:left;margin-bottom:0.75rem;">
-            <div class="tc-tile-label">Cost of This Decision</div>
-            <div style="font-size:0.84rem;color:#E2E8F0;margin-top:0.25rem;">
-                <b>Latency:</b> {lat_s:.2f}s (Code {code_s:.3f}s vs LLM {llm_s:.2f}s) &nbsp;|&nbsp;
-                <b>Tokens:</b> {p_tok} in / {c_tok} out{est_tag} &nbsp;|&nbsp;
-                <b>Audit Trace:</b> {b_with:,} B ({b_no:,} B without graph)
+        <div class="tc-cost">
+            <div class="tc-cost-item">
+                <div class="tc-cost-label">Latency</div>
+                <div class="tc-cost-value">{lat_s:.2f}s</div>
+                <div class="tc-kpi-sub">code {code_s:.3f}s · LLM {llm_s:.2f}s</div>
+            </div>
+            <div class="tc-cost-item">
+                <div class="tc-cost-label">Tokens</div>
+                <div class="tc-cost-value">{p_tok:,} in / {c_tok:,} out</div>
+                <div class="tc-kpi-sub">local model{est_tag}</div>
+            </div>
+            <div class="tc-cost-item">
+                <div class="tc-cost-label">Audit trace</div>
+                <div class="tc-cost-value">{b_with:,} B</div>
+                <div class="tc-kpi-sub">{b_no:,} B without graph</div>
             </div>
         </div>
         """,
@@ -198,7 +226,7 @@ def render_decision_card(
 
     if disagree and disagree.get("disagreed"):
         st.warning(
-            f"⚠️ **LLM / Code Disagreement Recorded:** LLM suggested `{disagree.get('llm_label')}`, "
+            f"**LLM / code disagreement recorded.** LLM suggested `{disagree.get('llm_label')}`, "
             f"while deterministic rules resolved `{disagree.get('code_label')}`. "
             f"Kept `{disagree.get('code_label')}` and capped confidence at `0.60`."
         )
@@ -206,14 +234,14 @@ def render_decision_card(
     for c in conflicts:
         det_tag = f"[{c.get('detected_by', 'llm')}] " if c.get("detected_by") else ""
         st.error(
-            f"🔴 **Conflict {det_tag}({c['evidence_a']} ↔ {c['evidence_b']}):** {c['description']}"
+            f"**Conflict {det_tag}({c['evidence_a']} ↔ {c['evidence_b']}):** {c['description']}"
         )
 
     for m in missing:
-        st.info(f"ℹ️ **Missing Info:** {m}")
+        st.info(f"**Missing info:** {m}")
 
     if checks:
-        st.markdown("**Deterministic Code Checks (`rules_engine`)**")
+        st.markdown("**Deterministic code checks** · `rules_engine`")
         chk_rows = []
         for c in checks:
             inp_str = ", ".join(
@@ -228,34 +256,34 @@ def render_decision_card(
                     "Inputs": inp_str,
                     "Result": c.get("result_value"),
                     "Limit": c.get("threshold"),
-                    "Status": "✅ PASS" if c.get("passed") else "❌ FAIL",
-                    "Computed By": c.get("computed_by", "code"),
+                    "Status": "Pass" if c.get("passed") else "Fail",
+                    "Computed by": c.get("computed_by", "code"),
                 }
             )
         st.dataframe(pd.DataFrame(chk_rows), use_container_width=True, hide_index=True)
 
     if reasons:
-        with st.expander("Applicant-Facing Reasons (Plain-Language Templates)", expanded=True):
+        with st.expander("Applicant-facing reasons · plain-language templates", expanded=True):
             for r_txt in reasons:
                 st.markdown(f"- {r_txt}")
 
     steps = rec.get("reasoning_path", [])
     if steps:
-        st.markdown("**Reasoning Path**")
+        st.markdown("**Reasoning path**")
         step_html = "".join(
-            f'<div class="tc-step" data-step="R{i}">{html_lib.escape(step)}</div>'
+            f'<div class="tc-step-item" data-step="R{i}">{html_lib.escape(step)}</div>'
             for i, step in enumerate(steps, start=1)
         )
         st.markdown(f'<div class="tc-stepper">{step_html}</div>', unsafe_allow_html=True)
 
     rejected_rules = rec.get("rejected_rules", [])
     if rejected_rules:
-        with st.expander(f"Rejected LLM Rules ({len(rejected_rules)} failed quote verification)"):
+        with st.expander(f"Rejected LLM rules · {len(rejected_rules)} failed quote verification"):
             st.dataframe(pd.DataFrame(rejected_rules), use_container_width=True, hide_index=True)
 
-    # Reviewer Outcome & System Learns panel
+    # Reviewer outcome & learning loop
     st.divider()
-    st.markdown("**Reviewer Outcome**")
+    st.markdown("**Reviewer outcome**")
     submitted = (
         rec.get("outcome") is not None
         or rec["decision_id"] in st.session_state.get("submitted_feedback_ids", set())
@@ -270,15 +298,17 @@ def render_decision_card(
         fb1, fb2 = st.columns(2)
         with fb1:
             ok_btn = st.button(
-                "✅ Reviewer confirmed",
+                "Confirm decision",
                 key=f"{key_prefix}_ok_{rec['decision_id']}",
                 use_container_width=True,
+                help="Records a correct outcome, updating category confidence and source reliability.",
             )
         with fb2:
             bad_btn = st.button(
-                "❌ Reviewer overturned: loan later defaulted or decision wrong",
+                "Overturn decision",
                 key=f"{key_prefix}_bad_{rec['decision_id']}",
                 use_container_width=True,
+                help="Records an incorrect outcome, updating category confidence and attributing the error.",
             )
         if ok_btn or bad_btn:
             outcome_val = bool(ok_btn)
@@ -334,13 +364,14 @@ def render_decision_card(
             except Exception as exc:
                 st.error(f"Could not save reviewer outcome: {exc}")
     else:
-        out_str = "✅ Reviewer Confirmed" if rec.get("outcome") else "❌ Reviewer Overturned"
-        st.success(
-            f"**{out_str}** · Post-Decision Category Confidence: `{rec.get('post_decision_confidence')}`"
+        out_str = "Reviewer confirmed" if rec.get("outcome") else "Reviewer overturned"
+        notice = st.success if rec.get("outcome") else st.warning
+        notice(
+            f"**{out_str}** · post-decision category confidence: `{rec.get('post_decision_confidence')}`"
         )
         delta = st.session_state.get("learning_delta")
         if delta and delta.get("decision_id") == rec["decision_id"]:
-            st.markdown("**System Learns (Before → After)**")
+            st.markdown("**System learns · before → after**")
             c_m1, c_m2 = st.columns(2)
             with c_m1:
                 st.metric(
@@ -369,18 +400,18 @@ def render_decision_card(
             gr_attr = rec.get("error_attribution_graph")
             if gr_attr:
                 st.warning(
-                    f"**Graph-Based Attribution** (tokens={gr_attr.get('total_tokens', 0)}, "
+                    f"**Graph-based attribution** (tokens={gr_attr.get('total_tokens', 0)}, "
                     f"time={gr_attr.get('latency_s', 0.0):.4f}s): {gr_attr.get('summary')}"
                 )
             if llm_attr:
                 st.error(
-                    f"**LLM-Only Attribution** (tokens={llm_attr.get('total_tokens', 0)}, "
+                    f"**LLM-only attribution** (tokens={llm_attr.get('total_tokens', 0)}, "
                     f"time={llm_attr.get('latency_s', 0.0):.2f}s): {llm_attr.get('summary')}"
                 )
 
         if on_rerun is not None:
             if st.button(
-                "🔄 Re-run the same case with updated reliability",
+                "Re-run the same case with updated reliability",
                 key=f"{key_prefix}_rerun_{rec['decision_id']}",
                 use_container_width=True,
             ):

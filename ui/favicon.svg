@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="TrustChain AI">
+  <rect width="32" height="32" rx="8" fill="#0B0D12"/>
+  <path d="M9 11h6.5M16.5 11H23" stroke="#3A4760" stroke-width="1.5"/>
+  <path d="M16 15v5" stroke="#3A4760" stroke-width="1.5"/>
+  <circle cx="8" cy="11" r="3" fill="#161B24" stroke="#8FB4FF" stroke-width="1.5"/>
+  <circle cx="24" cy="11" r="3" fill="#161B24" stroke="#4ECDC4" stroke-width="1.5"/>
+  <path d="M16 19.5l4 4-4 4-4-4z" fill="#2C5BD6" stroke="#8FB4FF" stroke-width="1.2"/>
+</svg>
