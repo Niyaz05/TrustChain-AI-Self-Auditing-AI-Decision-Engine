@@ -96,7 +96,7 @@ Language models must not perform exact floating-point arithmetic or threshold co
 ├── requirements.txt              # Python dependencies
 ├── README.md                     # Project documentation, setup, benchmarks & troubleshooting
 ├── doc.md                        # Student study guide (hybrid rules, math, metrics, exercises)
-├── app.py                        # 7-tab dark glass Streamlit UI (Guided Demo first)
+├── app.py                        # 5-tab OpenDesign Streamlit UI (+ 3 nested Workspace sub-tabs)
 ├── test_loan_demo.py             # Live Ollama CLI test over L1-L5 loan cases
 ├── test_phase1.py                # Live Ollama CLI test over S1-S5 core scenarios
 ├── simulate_feedback.py          # Developer CLI for multi-round EMA confidence drift
@@ -104,7 +104,7 @@ Language models must not perform exact floating-point arithmetic or threshold co
 │   ├── schemas.py                # Pydantic v2 DecisionOutput, EvidenceItem, Conflict
 │   ├── llm_client.py             # Ollama OpenAI-compatible HTTP client + usage/retry handling
 │   ├── decision.py               # Variants A-F pipeline, provenance overwrite, calibration
-│   └── graph_builder.py          # NetworkX DiGraph with teal hexagon code-check nodes
+│   └── graph_builder.py          # NetworkX DiGraph with semantic OpenDesign node/edge tokens
 ├── rules/
 │   ├── schemas.py                # ExtractedRule, RejectedRule, ApplicantProfile, CheckResult
 │   ├── extract.py                # LLM/regex rule extraction + verbatim quote & value verification
@@ -123,9 +123,12 @@ Language models must not perform exact floating-point arithmetic or threshold co
 ├── feedback/
 │   └── confidence_store.py       # Category EMA, Beta reliability, 5-bin calibration, dual attribution
 ├── viz/
-│   └── pyvis_render.py           # In-memory dark/light PyVis HTML renderer + suspect highlighting
+│   ├── theme.py                  # Shared `trustchain` Plotly template & semantic/variant color tokens
+│   └── pyvis_render.py           # Deterministic spring-layout PyVis renderer + fit-on-visible JS
 ├── ui/
-│   ├── styles.py                 # Custom dark glass CSS design system (no visible sidebar)
+│   ├── favicon.svg               # SVG app icon (interlocking audit links)
+│   ├── favicon.png               # PNG page_icon passed to st.set_page_config
+│   ├── styles.py                 # OpenDesign token-driven dark CSS (hairline borders, no glass blur)
 │   └── decision_card.py          # Non-blank 4-state Decision Card (idle/running/done/error)
 ├── demo/
 │   └── record_cache.py           # Records real Ollama runs for L1-L5 into data/demo_cache/
@@ -204,7 +207,7 @@ Run from the project root with `venv` activated:
 # Offline unit & UI state tests (no Ollama needed)
 pytest -v
 
-# Launch the 7-tab Streamlit application (Guided Demo opens by default)
+# Launch the Streamlit application (5 top-level tabs; Guided Demo opens by default)
 streamlit run app.py
 
 # Live loan demo test (L1-L5, Variant F; requires Ollama)
@@ -233,6 +236,20 @@ python -m benchmarks.report --run dry_run
 ```
 
 > **Runtime Note**: Local `gemma4` runs at ~14 tokens/sec on Apple M5 (`~15–45s` per decision). Expect ~6 minutes for `test_loan_demo.py`, ~2.5 minutes for `test_phase1.py`, and ~20–30 minutes for a 20-scenario live `A–F` benchmark. `benchmarks/run.py` caches every completed `(variant, scenario_id)` in `runs_<V>.jsonl` so interrupted runs resume cleanly.
+
+---
+
+## UI Architecture & Design System
+
+TrustChain's Streamlit interface uses a flat, audit-grade dark design system synced with [doc.md](doc.md) (Section 15):
+
+- **5 Top-Level Tabs + Nested `Workspace`**: `Guided Demo` (loan pitch flow: L1–L5 selector, Replay vs. Live toggle, 4-state Decision Card, one-click auto-play L2 -> overturn -> learn), `Decide` (query, domain, rule/evidence workbench), `Evidence` (interactive PyVis evidence graph, lineage lookup, error attribution), `Workspace` (nested sub-tabs: `Documents`, `Audit ledger`, `Benchmarks`), and `About`.
+- **Token-Driven Design System (`ui/styles.py` & `.streamlit/config.toml`)**: Built around a `#0B0D12` canvas, `#11151C` surface cards, `#F2F5F9` / `#D5DCE6` ink, one primary `#2C5BD6` accent, semantic state colors (`#3DD68C` pass/approve, `#F5B942` warn/escalate, `#FF7B7B` fail/reject), sans + monospace instrument typography, 8px spacing, hairline borders (`rgba(255,255,255,0.08)`), `:focus-visible` rings, `prefers-reduced-motion`, and zero decorative glass blur or emojis.
+- **Native Bordered Layout**: Replaces raw HTML `<div>` card wrappers around Streamlit widgets with native `st.columns(..., border=True)` and `st.container(border=True)` so metrics, inputs, and buttons stay aligned inside Streamlit's React tree.
+- **Shared Chart & Graph Theming (`viz/theme.py`, `viz/pyvis_render.py`, `engine/graph_builder.py`)**:
+  - `viz/theme.py` registers the `"trustchain"` Plotly template (`CHART_TEMPLATE`) and `VARIANT_COLORS` shared by `ui/decision_card.py` and `benchmarks/report.py`.
+  - `viz/pyvis_render.py` pre-computes deterministic `nx.spring_layout(..., seed=42)` coordinates with physics disabled (preventing perpetual node jitter), adds readable font halos (`strokeWidth: 3`), overrides PyVis's white `.card` / `#mynetwork` background to `#11151C`, and uses a `ResizeObserver` + `network.fit()` hook so graphs embedded inside secondary tabs render centered when first opened.
+- **Non-Blank 4-State Decision Card (`ui/decision_card.py`)**: Guarantees explicit `idle` ("Ready for auditable evaluation" + one-click L2 example), `running`, `done` (verdict pill, Plotly confidence gauge, rule-check status table, `Audit trace` latency/token strip, reviewer `Confirm decision` / `Overturn decision` controls), and `error` ("Audit run failed") views.
 
 ---
 

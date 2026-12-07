@@ -246,19 +246,23 @@ def test_ui_decision_card_never_blank_across_states(tmp_path: Path, monkeypatch)
     at = AppTest.from_file(app_path, default_timeout=60)
     at.run()
     assert not at.exception, f"Initial render failed: {at.exception}"
-    assert [t.label for t in at.tabs] == [
+    tab_labels = [t.label for t in at.tabs]
+    for expected in (
         "Guided Demo",
         "Decide",
-        "Documents",
-        "Evidence Graph",
-        "Audit Ledger",
-        "Benchmarks",
+        "Evidence",
+        "Workspace",
         "About",
-    ]
-    # Idle state must display the Ready / Live Decision Card content and Load L2 example button
+        "Documents",
+        "Audit ledger",
+        "Benchmarks",
+    ):
+        assert expected in tab_labels
+    # Idle state must display the Ready / Live Decision Card content and L2 example button
     idle_md = "\n".join(m.value for m in at.markdown)
-    assert "Ready for Auditable Evaluation" in idle_md
-    assert any("Load L2" in b.label for b in at.button)
+    assert "Ready for auditable evaluation" in idle_md
+    assert "Live decision card" in idle_md
+    assert any("L2 conflict case" in b.label for b in at.button)
 
     # Trigger mock live audit -> DONE state must display label, confidence, checks, and cost tile
     def mock_ok(system: str, user: str, use_json: bool) -> str:
@@ -276,13 +280,13 @@ def test_ui_decision_card_never_blank_across_states(tmp_path: Path, monkeypatch)
         )
 
     set_mock_responder(mock_ok)
-    load_l2_btns = [b for b in at.button if "Load L2" in b.label]
+    load_l2_btns = [b for b in at.button if "L2 conflict case" in b.label]
     load_l2_btns[0].click().run(timeout=60)
     assert not at.exception
     done_md = "\n".join(m.value for m in at.markdown)
     assert "APPROVE" in done_md
-    assert "Cost of This Decision" in done_md
-    assert "Checks Passed" in done_md
+    assert "Audit trace" in done_md
+    assert "Checks passed" in done_md
     assert len(at.dataframe) >= 1
 
     # Verify error state renders friendly error card (no stack trace)
@@ -294,4 +298,5 @@ def test_ui_decision_card_never_blank_across_states(tmp_path: Path, monkeypatch)
     run_btns[0].click().run(timeout=60)
     assert not at.exception
     err_md = "\n".join(m.value for m in at.markdown)
-    assert "Audit Run Failed" in err_md
+    assert "Audit run failed" in err_md
+    assert "No decision was recorded" in err_md
