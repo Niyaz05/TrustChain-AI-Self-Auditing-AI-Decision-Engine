@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -502,32 +503,77 @@ def _simulate_learning_and_variant_e(
 
 
 def _select_stratified(
-    all_scenarios: List[Dict[str, Any]], limit: int, split: str
+    all_scenarios: List[Dict[str, Any]],
+    limit: int,
+    split: str,
+    seed: int = 42,
 ) -> List[Dict[str, Any]]:
-    """Select up to `limit` scenarios interleaved across domains (including loan) and splits."""
-    pool = all_scenarios if split == "all" else [s for s in all_scenarios if s["split"] == split]
+    """Select up to `limit` scenarios stratified by domain, scenario type, and split.
+
+    Always includes `loan` scenarios first, uses `seed` for reproducibility, and
+    balances scenario types and splits across domains rather than slicing in file order.
+    """
+    pool = (
+        list(all_scenarios)
+        if split == "all"
+        else [s for s in all_scenarios if s["split"] == split]
+    )
+    if limit <= 0 or not pool:
+        return []
     if limit >= len(pool):
         return pool
+
+    rng = random.Random(seed)
+
+    # Canonical sort by id before seeded per-bucket shuffle so input order never leaks in.
     by_domain: Dict[str, List[Dict[str, Any]]] = {}
-    for sc in pool:
+    for sc in sorted(pool, key=lambda s: str(s.get("id", ""))):
         by_domain.setdefault(sc["domain"], []).append(sc)
-    dom_order = ["loan"] + [d for d in by_domain if d != "loan"]
+
+    other_domains = sorted(d for d in by_domain if d != "loan")
+    rng.shuffle(other_domains)
+    dom_order = (["loan"] if "loan" in by_domain else []) + other_domains
+
+    # Assign deterministic random tie-breakers per scenario ID.
+    tie_rank: Dict[str, float] = {sc["id"]: rng.random() for sc in pool}
+
     selected: List[Dict[str, Any]] = []
-    # Include all 6 loan types first (up to min(limit//2, len(loan))) then round-robin all domains
-    loan_list = by_domain.get("loan", [])
-    for sc in loan_list[: min(6, limit // 2)]:
-        selected.append(sc)
-    seen = {s["id"] for s in selected}
-    max_len = max((len(v) for v in by_domain.values()), default=0)
-    for idx in range(max_len):
+    used_ids: Set[str] = set()
+    type_counts: Dict[str, int] = {}
+    dom_type_counts: Dict[Tuple[str, str], int] = {}
+    split_counts: Dict[str, int] = {}
+
+    while len(selected) < limit:
+        picked_in_round = False
         for dom in dom_order:
-            lst = by_domain.get(dom, [])
-            if idx < len(lst) and lst[idx]["id"] not in seen:
-                selected.append(lst[idx])
-                seen.add(lst[idx]["id"])
-                if len(selected) >= limit:
-                    return selected
-    return selected[:limit]
+            if len(selected) >= limit:
+                break
+            candidates = [s for s in by_domain.get(dom, []) if s["id"] not in used_ids]
+            if not candidates:
+                continue
+            best = min(
+                candidates,
+                key=lambda s: (
+                    dom_type_counts.get((dom, s["type"]), 0),
+                    type_counts.get(s["type"], 0),
+                    split_counts.get(s.get("split", ""), 0),
+                    tie_rank[s["id"]],
+                ),
+            )
+            selected.append(best)
+            used_ids.add(best["id"])
+            type_counts[best["type"]] = type_counts.get(best["type"], 0) + 1
+            dom_type_counts[(dom, best["type"])] = (
+                dom_type_counts.get((dom, best["type"]), 0) + 1
+            )
+            split_counts[best.get("split", "")] = (
+                split_counts.get(best.get("split", ""), 0) + 1
+            )
+            picked_in_round = True
+        if not picked_in_round:
+            break
+
+    return selected
 
 
 def _run_lineage_scaling(
@@ -621,7 +667,8 @@ def run_benchmark(
                 f"Cannot reach Ollama at {cfg['base_url']}. Run `ollama serve` and check `ollama list`."
             )
 
-    selected = _select_stratified(all_scenarios, limit=limit, split=split)
+    selected = _select_stratified(all_scenarios, limit=limit, split=split, seed=seed)
+    selected_ids = [sc["id"] for sc in selected]
 
     cfg = get_llm_config()
     if out_dir is None:
@@ -632,8 +679,9 @@ def run_benchmark(
 
     print(
         f"TrustChain Benchmark | model={cfg['model']} | dry_run={dry_run} "
-        f"| variants={variants} | scenarios={len(selected)} | out={out_dir}"
+        f"| variants={variants} | scenarios={len(selected)} | seed={seed} | out={out_dir}"
     )
+    print(f"Selected scenario IDs ({len(selected_ids)}): {selected_ids}")
 
     variant_results: Dict[str, List[Dict[str, Any]]] = {}
     variant_metrics: Dict[str, Dict[str, Any]] = {}
@@ -795,6 +843,17 @@ def run_benchmark(
             out_dir, d_records, target_src, dry_run=dry_run
         )
 
+    d_on_e_metrics: Optional[Dict[str, Any]] = None
+    if "D" in variant_results and "E" in variant_results:
+        d_map = {r["scenario_id"]: r for r in variant_results["D"]}
+        shared_de_rows = [
+            d_map[r["scenario_id"]]
+            for r in variant_results["E"]
+            if r["scenario_id"] in d_map
+        ]
+        if shared_de_rows:
+            d_on_e_metrics = compute_all_metrics(shared_de_rows, seed=seed)
+
     summary_payload = {
         "run_id": out_dir.name,
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -802,7 +861,14 @@ def run_benchmark(
         "dry_run": dry_run,
         "seed": seed,
         "split": split,
+        "limit": limit,
         "scenario_count": len(selected),
+        "selected_scenario_ids": selected_ids,
+        "variant_scenario_ids": {
+            v: [r["scenario_id"] for r in rows]
+            for v, rows in variant_results.items()
+        },
+        "d_on_e": d_on_e_metrics,
         "variants": variant_metrics,
         "attribution": attribution_summary,
         "learning": learning_summary,

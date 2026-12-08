@@ -3,7 +3,7 @@
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -12,6 +12,7 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from benchmarks.metrics import compute_all_metrics
 from viz.theme import CHART_TEMPLATE, VARIANT_COLORS
 
 RESULTS_ROOT = Path(__file__).resolve().parent / "results"
@@ -822,38 +823,229 @@ def _save_png_plots(
     return saved
 
 
-def _build_what_did_not_improve(metrics_data: Dict[str, Any]) -> List[str]:
-    """Generate honest bullet points from real metrics where safeguards did not help or hurt."""
+def format_run_mode_chip(metrics_data: Dict[str, Any]) -> str:
+    """Return an honest run-mode chip distinguishing mock harness runs from live LLM runs."""
+    if metrics_data.get("dry_run"):
+        return "Mock LLM (pipeline harness)"
+    model_name = metrics_data.get("model") or "unknown"
+    return f"Live {model_name}"
+
+
+def load_variant_runs(run_dir: Path) -> Dict[str, Dict[str, Dict[str, Any]]]:
+    """Load cached per-scenario JSONL rows keyed by scenario_id for each variant in run_dir."""
+    runs_by_variant: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    if not run_dir.exists():
+        return runs_by_variant
+    for v in ("A", "B", "C", "D", "E", "F"):
+        p = run_dir / f"runs_{v}.jsonl"
+        if not p.exists():
+            continue
+        by_id: Dict[str, Dict[str, Any]] = {}
+        for line in p.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            try:
+                rec = json.loads(s)
+            except json.JSONDecodeError:
+                continue
+            sid = rec.get("scenario_id")
+            if sid:
+                by_id[str(sid)] = rec
+        if by_id:
+            runs_by_variant[v] = by_id
+    return runs_by_variant
+
+
+def intervals_overlap(
+    ci1: Optional[Sequence[float]], ci2: Optional[Sequence[float]]
+) -> bool:
+    """Return True iff two closed [low, high] confidence intervals overlap."""
+    if not ci1 or not ci2 or len(ci1) < 2 or len(ci2) < 2:
+        return False
+    return float(ci1[0]) <= float(ci2[1]) and float(ci2[0]) <= float(ci1[1])
+
+
+def compute_shared_variant_metrics(
+    metrics_data: Dict[str, Any],
+    runs_by_variant: Optional[Dict[str, Dict[str, Dict[str, Any]]]],
+    v1: str,
+    v2: str,
+) -> Tuple[int, Dict[str, Any], Dict[str, Any]]:
+    """Score two variants strictly on the scenario IDs both share."""
+    seed = int(metrics_data.get("seed", 42))
+    variants = metrics_data.get("variants", {})
+
+    if runs_by_variant and v1 in runs_by_variant and v2 in runs_by_variant:
+        r1 = runs_by_variant[v1]
+        r2 = runs_by_variant[v2]
+        # Preserve canonical order (use v2 order if subset, else v1 order)
+        shared_ids = [sid for sid in r2 if sid in r1]
+        if not shared_ids:
+            return 0, {}, {}
+        m1 = compute_all_metrics([r1[sid] for sid in shared_ids], seed=seed)
+        m2 = compute_all_metrics([r2[sid] for sid in shared_ids], seed=seed)
+        return len(shared_ids), m1, m2
+
+    if v1 not in variants or v2 not in variants:
+        return 0, {}, {}
+
+    m1 = variants[v1]
+    m2 = variants[v2]
+    if v1 == "D" and v2 == "E" and isinstance(metrics_data.get("d_on_e"), dict):
+        d_on_e = metrics_data["d_on_e"]
+        if d_on_e.get("count") == m2.get("count"):
+            return int(m2.get("count", 0)), d_on_e, m2
+
+    if m1.get("count") == m2.get("count"):
+        return int(m1.get("count", 0)), m1, m2
+
+    return 0, {}, {}
+
+
+def build_ablation_rows(
+    metrics_data: Dict[str, Any],
+    runs_by_variant: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None,
+) -> List[Tuple[str, Dict[str, Any]]]:
+    """Build ordered (label, metrics_dict) rows including 'D on the same scenarios as E'."""
+    variants = metrics_data.get("variants", {})
+    rows: List[Tuple[str, Dict[str, Any]]] = []
+    for v in ("A", "B", "C", "D", "E", "F"):
+        if v not in variants:
+            continue
+        if v == "E" and "D" in variants:
+            n_shared, d_shared, e_shared = compute_shared_variant_metrics(
+                metrics_data, runs_by_variant, "D", "E"
+            )
+            if n_shared > 0 and d_shared:
+                rows.append(("D on the same scenarios as E", d_shared))
+                # If E had any IDs missing from D, report E on the shared set too for exact parity
+                if (
+                    runs_by_variant
+                    and "E" in runs_by_variant
+                    and len(runs_by_variant["E"]) != n_shared
+                ):
+                    rows.append((v, e_shared))
+                    continue
+        rows.append((v, variants[v]))
+    return rows
+
+
+def _build_what_did_not_improve(
+    metrics_data: Dict[str, Any],
+    runs_by_variant: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None,
+) -> List[str]:
+    """Generate honest like-for-like comparison notes on shared scenario IDs only.
+
+    When two 95% confidence intervals overlap, reports 'difference within noise'
+    instead of 'did not improve'.
+    """
     notes: List[str] = []
     variants = metrics_data.get("variants", {})
 
-    def _cmp(v1: str, v2: str, label: str, val1: float, val2: float, lower_better: bool = False) -> None:
-        if lower_better:
-            if val2 >= val1:
-                notes.append(
-                    f"- **{label} ({v1} -> {v2})**: did not improve ({val1:.4f} -> {val2:.4f})."
-                )
+    def _cmp(
+        v1: str,
+        v2: str,
+        n_shared: int,
+        label: str,
+        val1: float,
+        val2: float,
+        *,
+        ci1: Optional[Sequence[float]] = None,
+        ci2: Optional[Sequence[float]] = None,
+        lower_better: bool = False,
+    ) -> None:
+        not_improved = (val2 >= val1) if lower_better else (val2 <= val1)
+        if not not_improved:
+            return
+        if ci1 and ci2 and len(ci1) >= 2 and len(ci2) >= 2:
+            vals_str = (
+                f"{val1:.4f} [{float(ci1[0]):.3f}, {float(ci1[1]):.3f}] -> "
+                f"{val2:.4f} [{float(ci2[0]):.3f}, {float(ci2[1]):.3f}]"
+            )
+            phrase = "difference within noise" if intervals_overlap(ci1, ci2) else "did not improve"
         else:
-            if val2 <= val1:
-                notes.append(
-                    f"- **{label} ({v1} -> {v2})**: did not improve ({val1:.4f} -> {val2:.4f})."
+            vals_str = f"{val1:.4f} -> {val2:.4f}"
+            phrase = "did not improve"
+        notes.append(f"- **{label} ({v1} -> {v2}, N={n_shared} shared)**: {phrase} ({vals_str}).")
+
+    pairs_to_check = [
+        ("C", "D", [("Decision Accuracy", "acc", False), ("ECE", "ece", True), ("Latency (s)", "lat", True)]),
+        ("D", "E", [("Decision Accuracy", "acc", False), ("Conflict F1", "cf1", False), ("ECE", "ece", True)]),
+        ("D", "F", [("Decision Accuracy", "acc", False), ("ECE", "ece", True)]),
+        ("A", "D", [("Tokens In (efficiency)", "tin", True), ("Latency (s)", "lat", True)]),
+    ]
+
+    for v1, v2, checks in pairs_to_check:
+        if v1 not in variants or v2 not in variants:
+            continue
+        n_shared, m1, m2 = compute_shared_variant_metrics(metrics_data, runs_by_variant, v1, v2)
+        if n_shared <= 0 or not m1 or not m2:
+            n1 = variants[v1].get("count", "?")
+            n2 = variants[v2].get("count", "?")
+            notes.append(
+                f"- **{v1} -> {v2}**: skipped like-for-like comparison because per-scenario runs are unavailable to match differing N ({n1} vs {n2})."
+            )
+            continue
+        ci1_map = m1.get("bootstrap_ci_95", {})
+        ci2_map = m2.get("bootstrap_ci_95", {})
+        for label, key, lower_better in checks:
+            if key == "acc":
+                _cmp(
+                    v1,
+                    v2,
+                    n_shared,
+                    label,
+                    float(m1["decision"]["accuracy"]),
+                    float(m2["decision"]["accuracy"]),
+                    ci1=ci1_map.get("accuracy"),
+                    ci2=ci2_map.get("accuracy"),
+                    lower_better=lower_better,
                 )
-
-    if "C" in variants and "D" in variants:
-        vc, vd = variants["C"], variants["D"]
-        _cmp("C", "D", "Decision Accuracy", vc["decision"]["accuracy"], vd["decision"]["accuracy"])
-        _cmp("C", "D", "ECE", vc["calibration"]["ece"], vd["calibration"]["ece"], lower_better=True)
-        _cmp("C", "D", "Latency (s)", vc["resources"]["latency_mean_s"], vd["resources"]["latency_mean_s"], lower_better=True)
-
-    if "D" in variants and "E" in variants:
-        vd, ve = variants["D"], variants["E"]
-        _cmp("D", "E", "Decision Accuracy", vd["decision"]["accuracy"], ve["decision"]["accuracy"])
-        _cmp("D", "E", "ECE", vd["calibration"]["ece"], ve["calibration"]["ece"], lower_better=True)
-
-    if "A" in variants and "D" in variants:
-        va, vd = variants["A"], variants["D"]
-        _cmp("A", "D", "Tokens In (efficiency)", va["resources"]["tokens_in_mean"], vd["resources"]["tokens_in_mean"], lower_better=True)
-        _cmp("A", "D", "Latency (s)", va["resources"]["latency_mean_s"], vd["resources"]["latency_mean_s"], lower_better=True)
+            elif key == "cf1":
+                _cmp(
+                    v1,
+                    v2,
+                    n_shared,
+                    label,
+                    float(m1["conflict"]["conflict_f1"]),
+                    float(m2["conflict"]["conflict_f1"]),
+                    ci1=ci1_map.get("conflict_f1"),
+                    ci2=ci2_map.get("conflict_f1"),
+                    lower_better=lower_better,
+                )
+            elif key == "ece":
+                _cmp(
+                    v1,
+                    v2,
+                    n_shared,
+                    label,
+                    float(m1["calibration"]["ece"]),
+                    float(m2["calibration"]["ece"]),
+                    ci1=ci1_map.get("ece"),
+                    ci2=ci2_map.get("ece"),
+                    lower_better=lower_better,
+                )
+            elif key == "lat":
+                _cmp(
+                    v1,
+                    v2,
+                    n_shared,
+                    label,
+                    float(m1["resources"]["latency_mean_s"]),
+                    float(m2["resources"]["latency_mean_s"]),
+                    lower_better=lower_better,
+                )
+            elif key == "tin":
+                _cmp(
+                    v1,
+                    v2,
+                    n_shared,
+                    label,
+                    float(m1["resources"]["tokens_in_mean"]),
+                    float(m2["resources"]["tokens_in_mean"]),
+                    lower_better=lower_better,
+                )
 
     if not notes:
         notes.append("- All evaluated downstream transitions improved across tracked quality metrics, though schema/validation stages add latency and token overhead.")
@@ -866,6 +1058,7 @@ def generate_report(
 ) -> Path:
     """Write report.md and PNG plots into run_dir from metrics.json."""
     metrics_data = load_metrics(run_dir)
+    runs_by_variant = load_variant_runs(run_dir)
     compare_runs = [metrics_data]
     if compare_dirs:
         for cd in compare_dirs:
@@ -876,25 +1069,37 @@ def generate_report(
         metrics_data, run_dir / "plots", compare_runs=compare_runs if len(compare_runs) >= 2 else None
     )
 
-    variants = metrics_data.get("variants", {})
-    v_order = [v for v in ("A", "B", "C", "D", "E", "F") if v in variants]
+    mode_chip = format_run_mode_chip(metrics_data)
+    ablation_rows = build_ablation_rows(metrics_data, runs_by_variant=runs_by_variant)
+    selected_ids = metrics_data.get("selected_scenario_ids")
 
     lines = [
         f"# TrustChain AI Benchmark Report (`{metrics_data.get('run_id')}`)",
         "",
+        f"> **Mode**: `{mode_chip}`",
+        "",
+        f"- **Run Mode Chip**: `{mode_chip}`",
         f"- **Model**: `{metrics_data.get('model')}`",
         f"- **Dry Run (Mock LLM)**: `{metrics_data.get('dry_run')}`",
         f"- **Scenarios Evaluated**: `{metrics_data.get('scenario_count')}` (split=`{metrics_data.get('split')}`, seed=`{metrics_data.get('seed')}`)",
         f"- **Timestamp (UTC)**: `{metrics_data.get('timestamp')}`",
-        "",
-        "## Ablation Summary",
-        "",
-        "| Variant | N | Accuracy (95% CI) | Macro-F1 | Loan Arith. Acc | Rule Verif. | Conflict F1 (95% CI) | Halluc. Before | Prov. Integrity | ECE (95% CI) | Brier | AUROC | Mean Lat (s) | Tokens In/Out |",
-        "| --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | ---: | ---: | ---: | --- |",
     ]
+    if selected_ids:
+        lines.append(f"- **Selected Scenario IDs ({len(selected_ids)})**: `{', '.join(selected_ids)}`")
 
-    for v in v_order:
-        vm = variants[v]
+    lines.extend(
+        [
+            "",
+            "## Ablation Summary",
+            "",
+            "> Every row reports its exact scenario count `N`. `D on the same scenarios as E` restricts `D` strictly to the scenario IDs shared with `E` for an apples-to-apples comparison.",
+            "",
+            "| Variant | N | Accuracy (95% CI) | Macro-F1 | Loan Arith. Acc | Rule Verif. | Conflict F1 (95% CI) | Halluc. Before | Prov. Integrity | ECE (95% CI) | Brier | AUROC | Mean Lat (s) | Tokens In/Out |",
+            "| --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | ---: | ---: | ---: | --- |",
+        ]
+    )
+
+    for row_label, vm in ablation_rows:
         acc_ci = vm["bootstrap_ci_95"]["accuracy"]
         cf1_ci = vm["bootstrap_ci_95"]["conflict_f1"]
         ece_ci = vm["bootstrap_ci_95"]["ece"]
@@ -905,7 +1110,7 @@ def generate_report(
         rv_rate = vm.get("hybrid", {}).get("rule_verification_rate")
         rv_str = f"{rv_rate:.4f}" if rv_rate is not None else "N/A"
         lines.append(
-            f"| **{v}** | {vm['count']} | "
+            f"| **{row_label}** | {vm['count']} | "
             f"{vm['decision']['accuracy']:.4f} [{acc_ci[0]:.3f}, {acc_ci[1]:.3f}] | "
             f"{vm['decision']['macro_f1']:.4f} | "
             f"{loan_str} | "
@@ -930,6 +1135,7 @@ def generate_report(
                 "",
                 "## Learning & Post-Hoc Calibration (Eval Split)",
                 "",
+                f"- **Eval Count (N)**: `{learning.get('eval_count')}` (Train N = `{learning.get('train_count')}`)",
                 f"- **Before Calibration**: ECE = `{b.get('ece')}`, Brier = `{b.get('brier')}`",
                 f"- **After Calibration + Feedback**: ECE = `{a.get('ece')}`, Brier = `{a.get('brier')}`",
             ]
@@ -939,16 +1145,23 @@ def generate_report(
     if attr:
         lo = attr.get("llm_only", {})
         gb = attr.get("graph_based", {})
+        n_total = attr.get("evaluated_cases", 0)
+        lo_n = lo.get("evaluated_cases", n_total)
+        gb_n = gb.get("evaluated_cases", n_total)
         lines.extend(
             [
                 "",
                 "## Error Attribution Comparison",
                 "",
-                f"- **Evaluated Misleading-Evidence Cases**: `{attr.get('evaluated_cases')}`",
-                f"- **LLM-Only**: Top-1 = `{lo.get('top_1_accuracy')}`, Top-2 = `{lo.get('top_2_accuracy')}`, Mean Tokens = `{lo.get('tokens_mean')}`",
-                f"- **Graph-Based**: Top-1 = `{gb.get('top_1_accuracy')}`, Top-2 = `{gb.get('top_2_accuracy')}`, Mean Tokens = `{gb.get('tokens_mean')}`",
+                f"- **Evaluated Misleading-Evidence Cases (N)**: `{n_total}`",
+                f"- **LLM-Only** (`N={lo_n}`): Top-1 = `{lo.get('top_1_accuracy')}`, Top-2 = `{lo.get('top_2_accuracy')}`, Mean Tokens = `{lo.get('tokens_mean')}`",
+                f"- **Graph-Based** (`N={gb_n}`): Top-1 = `{gb.get('top_1_accuracy')}`, Top-2 = `{gb.get('top_2_accuracy')}`, Mean Tokens = `{gb.get('tokens_mean')}`",
             ]
         )
+        if metrics_data.get("dry_run"):
+            lines.append(
+                "- **Mock LLM Note**: `Mock LLM (pipeline harness)` (`dry_run=True`) directly returns the scenario's planted `misleading_evidence_id`; treat LLM-only attribution scores here as a harness verification rather than live LLM attribution accuracy."
+            )
 
     lineage = metrics_data.get("lineage", {})
     if lineage:
@@ -983,7 +1196,7 @@ def generate_report(
             )
 
     lines.extend(["", "## What Did Not Improve (Honest Assessment)", ""])
-    lines.extend(_build_what_did_not_improve(metrics_data))
+    lines.extend(_build_what_did_not_improve(metrics_data, runs_by_variant=runs_by_variant))
 
     lines.extend(["", "## Generated Plots", ""])
     for name, rel_path in saved_pngs.items():

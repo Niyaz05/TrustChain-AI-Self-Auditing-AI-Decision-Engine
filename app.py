@@ -20,7 +20,14 @@ from audit.audit import (
     load_all_audit_records,
 )
 from audit.lineage import impact_of_source
-from benchmarks.report import RESULTS_ROOT, build_plotly_figures, load_metrics
+from benchmarks.report import (
+    RESULTS_ROOT,
+    build_ablation_rows,
+    build_plotly_figures,
+    format_run_mode_chip,
+    load_metrics,
+    load_variant_runs,
+)
 from demo.record_cache import load_cached_demo_case
 from engine.decision import run_decision_traced
 from engine.graph_builder import build_graph
@@ -1275,21 +1282,31 @@ def _render_benchmarks_tab() -> None:
     chosen_name = st.selectbox("Select Benchmark Run", options=names)
     selected_dir = RESULTS_ROOT / chosen_name
     metrics_data = load_metrics(selected_dir)
+    runs_by_variant = load_variant_runs(selected_dir)
 
+    mode_chip = format_run_mode_chip(metrics_data)
+    chip_tone = "warn" if metrics_data.get("dry_run") else "live"
+    st.markdown(
+        f"{_status_pill(mode_chip, chip_tone)} &nbsp; "
+        f"`model={metrics_data.get('model')}` &nbsp; · &nbsp; "
+        f"`scenarios={metrics_data.get('scenario_count')}` &nbsp; · &nbsp; "
+        f"`seed={metrics_data.get('seed')}`",
+        unsafe_allow_html=True,
+    )
     if metrics_data.get("dry_run"):
-        st.warning("Viewing a **dry-run (mock LLM)** benchmark. Run `python -m benchmarks.run --limit 20 --variants A B C D E F` for live Ollama results.")
+        st.warning("Viewing a **Mock LLM (pipeline harness)** benchmark (`dry_run=True`). Run `python -m benchmarks.run --limit 20 --variants A B C D E F` for live Ollama results.")
 
-    variants = metrics_data.get("variants", {})
+    ablation_rows = build_ablation_rows(metrics_data, runs_by_variant=runs_by_variant)
     table_rows = []
-    for v in ("A", "B", "C", "D", "E", "F"):
-        if v not in variants:
-            continue
-        vm = variants[v]
+    for row_label, vm in ablation_rows:
+        acc_ci = vm.get("bootstrap_ci_95", {}).get("accuracy")
+        acc_ci_str = f"[{acc_ci[0]:.3f}, {acc_ci[1]:.3f}]" if acc_ci and len(acc_ci) >= 2 else "N/A"
         table_rows.append(
             {
-                "Variant": v,
+                "Variant": row_label,
                 "N": vm["count"],
                 "Accuracy": vm["decision"]["accuracy"],
+                "Acc 95% CI": acc_ci_str,
                 "Macro-F1": vm["decision"]["macro_f1"],
                 "Conflict F1": vm["conflict"]["conflict_f1"],
                 "Loan Arith. Acc": vm.get("hybrid", {}).get("loan_arithmetic_accuracy"),
@@ -1302,6 +1319,36 @@ def _render_benchmarks_tab() -> None:
         )
     if table_rows:
         st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
+
+    attr = metrics_data.get("attribution", {})
+    if attr and attr.get("llm_only") and attr.get("graph_based"):
+        lo = attr["llm_only"]
+        gb = attr["graph_based"]
+        n_attr = attr.get("evaluated_cases", 0)
+        st.markdown("##### Error attribution comparison")
+        attr_df = pd.DataFrame(
+            [
+                {
+                    "Method": "LLM-Only",
+                    "N": lo.get("evaluated_cases", n_attr),
+                    "Top-1": lo.get("top_1_accuracy"),
+                    "Top-2": lo.get("top_2_accuracy"),
+                    "Mean Tokens": lo.get("tokens_mean"),
+                },
+                {
+                    "Method": "Graph-Based",
+                    "N": gb.get("evaluated_cases", n_attr),
+                    "Top-1": gb.get("top_1_accuracy"),
+                    "Top-2": gb.get("top_2_accuracy"),
+                    "Mean Tokens": gb.get("tokens_mean"),
+                },
+            ]
+        )
+        st.dataframe(attr_df, use_container_width=True, hide_index=True)
+        if metrics_data.get("dry_run"):
+            st.caption(
+                "Note: Error attribution here ran against `Mock LLM (pipeline harness)`, whose responder returns the planted `misleading_evidence_id`; treat LLM-only numbers as a harness check rather than live model performance."
+            )
 
     compare_runs = [load_metrics(d) for d in run_dirs[:2]] if len(run_dirs) >= 2 else None
     figs = build_plotly_figures(metrics_data, compare_runs=compare_runs)

@@ -10,6 +10,7 @@ from audit.audit import append_audit_record, build_audit_record
 from audit.lineage import impact_of_source
 from benchmarks.generate_dataset import generate_dataset, write_dataset
 from benchmarks.metrics import (
+    compute_all_metrics,
     compute_auroc,
     compute_brier_score,
     compute_classification_metrics,
@@ -17,6 +18,15 @@ from benchmarks.metrics import (
     compute_ece,
     compute_missing_info_metrics,
 )
+from benchmarks.report import (
+    _build_what_did_not_improve,
+    build_ablation_rows,
+    compute_shared_variant_metrics,
+    format_run_mode_chip,
+    generate_report,
+    intervals_overlap,
+)
+from benchmarks.run import _select_stratified
 from engine.decision import run_decision_traced
 from engine.graph_builder import build_graph
 from engine.llm_client import set_mock_responder
@@ -368,3 +378,195 @@ def test_cross_decision_lineage_index(tmp_path: Path):
     impacted = impact_of_source("bad_memo_v1", log_path=log_path)
     assert len(impacted) == 1
     assert impacted[0]["decision_id"] == r1["decision_id"]
+
+
+def _make_run_row(
+    variant: str,
+    scenario_id: str,
+    *,
+    gold: str,
+    pred: str,
+    conf: float,
+    domain: str = "expense",
+    stype: str = "version_conflict",
+) -> Dict[str, Any]:
+    return {
+        "variant": variant,
+        "scenario_id": scenario_id,
+        "domain": domain,
+        "type": stype,
+        "split": "test",
+        "decision_id": f"{variant}_{scenario_id}",
+        "gold_label": gold,
+        "pred_label": pred,
+        "confidence": conf,
+        "gold_evidence_ids": ["E1"],
+        "pred_evidence_ids": ["E1"],
+        "gold_conflicts": [],
+        "pred_conflicts": [],
+        "gold_missing": [],
+        "pred_missing": [],
+        "hallucinated_ids_before_drop": 0,
+        "provenance_intact": True,
+        "json_valid": True,
+        "retries": 0,
+        "reask_used": False,
+        "tokens_in": 100,
+        "tokens_out": 40,
+        "total_latency_s": 0.01,
+        "audit_trace_bytes": 500,
+        "stage_timings": {"llm_call_s": 0.0},
+    }
+
+
+def test_stratified_selection_seeded_and_includes_loan():
+    """Verify --limit selection is seeded, covers domains/types, and always includes loan."""
+    ds = generate_dataset(seed=42)
+    sel_a1 = _select_stratified(ds, limit=20, split="all", seed=42)
+    sel_a2 = _select_stratified(ds, limit=20, split="all", seed=42)
+    sel_b = _select_stratified(ds, limit=20, split="all", seed=99)
+
+    assert len(sel_a1) == 20
+    assert [s["id"] for s in sel_a1] == [s["id"] for s in sel_a2]
+    assert [s["id"] for s in sel_a1] != [s["id"] for s in sel_b]
+
+    # All 7 domains (including loan) and all 6 scenario types covered at N=20
+    assert len({s["domain"] for s in sel_a1}) == 7
+    assert "loan" in {s["domain"] for s in sel_a1}
+    assert len({s["type"] for s in sel_a1}) == 6
+
+    # Not just first-N in file order
+    assert [s["id"] for s in sel_a1] != [s["id"] for s in ds[:20]]
+
+    # Even tiny limit=1 must include a loan scenario
+    sel_one = _select_stratified(ds, limit=1, split="all", seed=42)
+    assert len(sel_one) == 1
+    assert sel_one[0]["domain"] == "loan"
+
+
+def test_shared_id_comparison_and_d_on_e_row(tmp_path: Path):
+    """Verify ablation table adds 'D on the same scenarios as E' and compares shared IDs only."""
+    # D has 4 scenarios: S1,S2 correct (accuracy 1.0 on S1-S2); S3 wrong, S4 correct (0.5 on S3-S4) -> overall D = 0.75
+    d_rows = [
+        _make_run_row("D", "S1", gold="APPROVE", pred="APPROVE", conf=0.9),
+        _make_run_row("D", "S2", gold="APPROVE", pred="APPROVE", conf=0.9),
+        _make_run_row("D", "S3", gold="REJECT", pred="APPROVE", conf=0.9),
+        _make_run_row("D", "S4", gold="REJECT", pred="REJECT", conf=0.9),
+    ]
+    # E only has S3 and S4 (same 50% subset score: 0.5)
+    e_rows = [
+        _make_run_row("E", "S3", gold="REJECT", pred="APPROVE", conf=0.85),
+        _make_run_row("E", "S4", gold="REJECT", pred="REJECT", conf=0.85),
+    ]
+    (tmp_path / "runs_D.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in d_rows) + "\n", encoding="utf-8"
+    )
+    (tmp_path / "runs_E.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in e_rows) + "\n", encoding="utf-8"
+    )
+    metrics_payload = {
+        "run_id": "shared_id_test",
+        "timestamp": "2026-12-08T00:00:00+00:00",
+        "model": "gemma4",
+        "dry_run": False,
+        "seed": 42,
+        "split": "all",
+        "scenario_count": 4,
+        "variants": {
+            "D": compute_all_metrics(d_rows, seed=42),
+            "E": compute_all_metrics(e_rows, seed=42),
+        },
+        "attribution": {
+            "evaluated_cases": 2,
+            "llm_only": {"evaluated_cases": 2, "top_1_accuracy": 0.5, "top_2_accuracy": 1.0, "tokens_mean": 300.0},
+            "graph_based": {"evaluated_cases": 2, "top_1_accuracy": 1.0, "top_2_accuracy": 1.0, "tokens_mean": 0.0},
+        },
+    }
+    (tmp_path / "metrics.json").write_text(json.dumps(metrics_payload), encoding="utf-8")
+
+    report_path = generate_report(tmp_path)
+    report_text = report_path.read_text(encoding="utf-8")
+
+    # Mode chip for live run + attribution N/top-1/top-2/mean tokens
+    assert "Live gemma4" in report_text
+    assert "**D on the same scenarios as E** | 2 | 0.5000" in report_text
+    assert "**D** | 4 | 0.7500" in report_text
+    assert "**E** | 2 | 0.5000" in report_text
+    assert "**LLM-Only** (`N=2`): Top-1 = `0.5`, Top-2 = `1.0`, Mean Tokens = `300.0`" in report_text
+    assert "**Graph-Based** (`N=2`): Top-1 = `1.0`, Top-2 = `1.0`, Mean Tokens = `0.0`" in report_text
+
+    # Like-for-like D -> E comparison must compare 0.5000 -> 0.5000 on N=2 shared, NOT 0.7500 -> 0.5000
+    assert "D -> E, N=2 shared" in report_text
+    assert "0.7500" not in [ln for ln in report_text.splitlines() if "D -> E" in ln][0]
+
+
+def test_ci_overlap_wording_and_mock_labels(tmp_path: Path):
+    """Verify CI overlap emits 'difference within noise', non-overlap emits 'did not improve', and mock chip renders."""
+    assert intervals_overlap([0.75, 0.95], [0.65, 0.85]) is True
+    assert intervals_overlap([0.85, 0.95], [0.45, 0.65]) is False
+
+    def _stub_variant(count: int, acc: float, acc_ci, ece: float, ece_ci) -> Dict[str, Any]:
+        return {
+            "count": count,
+            "decision": {"accuracy": acc, "macro_f1": acc},
+            "conflict": {"conflict_f1": 0.9},
+            "calibration": {"ece": ece, "brier_score": 0.1, "auroc": 0.7},
+            "bootstrap_ci_95": {
+                "accuracy": acc_ci,
+                "conflict_f1": [0.8, 1.0],
+                "ece": ece_ci,
+            },
+            "resources": {"latency_mean_s": 1.0, "tokens_in_mean": 200.0},
+        }
+
+    # C -> D overlaps on accuracy; D -> E does NOT overlap on accuracy (gap [0.85,0.95] vs [0.45,0.65])
+    metrics_data = {
+        "run_id": "ci_test",
+        "model": "gemma4",
+        "dry_run": True,
+        "seed": 42,
+        "variants": {
+            "C": _stub_variant(20, 0.88, [0.75, 0.95], 0.10, [0.05, 0.18]),
+            "D": _stub_variant(20, 0.85, [0.85, 0.95], 0.12, [0.06, 0.20]),
+            "E": _stub_variant(20, 0.55, [0.45, 0.65], 0.14, [0.07, 0.22]),
+        },
+        "d_on_e": _stub_variant(20, 0.85, [0.85, 0.95], 0.12, [0.06, 0.20]),
+    }
+    notes = _build_what_did_not_improve(metrics_data)
+    acc_cd = next(n for n in notes if "Decision Accuracy (C -> D" in n)
+    acc_de = next(n for n in notes if "Decision Accuracy (D -> E" in n)
+
+    assert "difference within noise" in acc_cd
+    assert "did not improve" not in acc_cd
+    assert "did not improve" in acc_de
+    assert "difference within noise" not in acc_de
+
+    assert format_run_mode_chip({"dry_run": True, "model": "gemma4"}) == "Mock LLM (pipeline harness)"
+    assert format_run_mode_chip({"dry_run": False, "model": "gemma4"}) == "Live gemma4"
+
+
+def test_benchmarks_tab_renders_honest_chip_and_matched_row():
+    """Verify the Streamlit Benchmarks tab renders the honest mode chip, D-on-E row, and attribution stats."""
+    from streamlit.testing.v1 import AppTest
+
+    app_path = str(Path(__file__).resolve().parent.parent / "app.py")
+    at = AppTest.from_file(app_path, default_timeout=60)
+    at.run()
+    assert not at.exception
+
+    all_md = "\n".join(m.value for m in at.markdown)
+    assert "Mock LLM (pipeline harness)" in all_md
+    assert "Error attribution comparison" in all_md
+
+    # Verify at least one dataframe includes 'D on the same scenarios as E' with N column
+    found_d_on_e = False
+    found_attr = False
+    for df in at.dataframe:
+        vals = df.value
+        if "Variant" in vals.columns and "N" in vals.columns:
+            if "D on the same scenarios as E" in list(vals["Variant"]):
+                found_d_on_e = True
+        if "Method" in vals.columns and "Top-1" in vals.columns and "Top-2" in vals.columns and "Mean Tokens" in vals.columns and "N" in vals.columns:
+            found_attr = True
+    assert found_d_on_e
+    assert found_attr

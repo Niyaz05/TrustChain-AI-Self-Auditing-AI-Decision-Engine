@@ -285,18 +285,22 @@ TrustChain **never trains or fine-tunes Gemma weights**. It learns externally ac
 - **`python test_phase1.py` (Live `gemma4`, S1–S5)**: `S1=1.0000` (0 conflicts), `S2=0.6000` (1 conflict), `S3=0.9500`, `S4=0.9500`, `S5=0.6000`.
 - **Live `gemma4` Variant A (`benchmarks/results/gemma4_live_20/runs_A.jsonl`, $N=20$)**: Accuracy `0.8000`, Macro-F1 `0.6000`, ECE `0.2000`, Mean Latency `14.89s`, Tokens `280.6 in / 529.3 out`.
 
-### 70-Scenario Pipeline Ablation (`benchmarks/results/dry_run`, Mock LLM)
+### 70-Scenario Pipeline Ablation (`benchmarks/results/dry_run`, **Mock LLM (pipeline harness)**)
 
-> **Transparency Note**: The table and PNG charts below are from `python -m benchmarks.run --dry-run` (`dry_run=True`, deterministic mock LLM). They verify every metric, plot, and scaling loop across all 70 scenarios; do not interpret mock-LLM scores as live `gemma4` benchmarks.
+> **Transparency Note (`Mock LLM (pipeline harness)`)**: The table, attribution metrics, and PNG charts below come strictly from `benchmarks/results/dry_run/` (`dry_run=True`, deterministic mock LLM). They verify every metric, plot, and scaling loop across all 70 scenarios; do not interpret mock-LLM scores as live `gemma4` benchmarks. `D on the same scenarios as E` evaluates `D` on the exact `N=35` held-out test IDs shared with `E`, and transitions with overlapping 95% CIs are reported as `difference within noise`.
 
-| Variant | N | Accuracy [95% CI] | Macro-F1 | Loan Arith. Acc | Rule Verif. | Conflict F1 | Prov. Integrity | ECE | Brier |
-| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **A (Plain)** | 70 | 0.6429 [0.529, 0.743] | 0.6267 | 0.3000 | N/A | 0.0000 | 0.0000 | 0.2071 | 0.2725 |
-| **B (JSON-only)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | 1.0000 | N/A | 0.8846 | 0.6286 | 0.0860 | 0.0906 |
-| **C (+Provenance)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | 1.0000 | N/A | 0.8846 | **1.0000** | 0.0860 | 0.0906 |
-| **D (Full)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | 1.0000 | N/A | 0.9825 | **1.0000** | 0.1897 | 0.1134 |
-| **E (Full+Feedback)** | 35 | 0.8286 [0.686, 0.943] | 0.8503 | 1.0000 | N/A | 0.9655 | **1.0000** | 0.1469 | 0.1691 |
-| **F (Hybrid)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | **1.0000** | **1.0000** | **1.0000** | **1.0000** | 0.2019 | 0.1176 |
+| Variant | N | Accuracy [95% CI] | Macro-F1 | Loan Arith. Acc | Rule Verif. | Conflict F1 [95% CI] | Prov. Integrity | ECE [95% CI] | Brier |
+| --- | ---: | --- | ---: | ---: | ---: | --- | ---: | --- | ---: |
+| **A (Plain)** | 70 | 0.6429 [0.529, 0.743] | 0.6267 | 0.3000 | N/A | 0.0000 [0.000, 0.000] | 0.0000 | 0.2071 [0.093, 0.321] | 0.2725 |
+| **B (JSON-only)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | 1.0000 | N/A | 0.8846 [0.775, 0.967] | 0.6286 | 0.0860 [0.067, 0.158] | 0.0906 |
+| **C (+Provenance)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | 1.0000 | N/A | 0.8846 [0.775, 0.967] | **1.0000** | 0.0860 [0.067, 0.158] | 0.0906 |
+| **D (Full)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | 1.0000 | N/A | 0.9825 [0.935, 1.000] | **1.0000** | 0.1897 [0.127, 0.247] | 0.1134 |
+| **D on the same scenarios as E** | 35 | 0.8286 [0.686, 0.943] | 0.8503 | 1.0000 | N/A | 0.9655 [0.870, 1.000] | **1.0000** | 0.1426 [0.091, 0.253] | 0.1396 |
+| **E (Full+Feedback)** | 35 | 0.8286 [0.686, 0.943] | 0.8503 | 1.0000 | N/A | 0.9655 [0.870, 1.000] | **1.0000** | 0.1469 [0.026, 0.271] | 0.1691 |
+| **F (Hybrid)** | 70 | 0.9000 [0.829, 0.957] | 0.9153 | **1.0000** | **1.0000** | **1.0000** [1.000, 1.000] | **1.0000** | 0.2019 [0.134, 0.258] | 0.1176 |
+
+- **Like-for-Like Findings (`dry_run`)**: Scoring `D` and `E` on the exact same `N=35` scenarios gives identical accuracy (`0.8286 -> 0.8286`, `difference within noise`) and overlapping ECE CIs (`0.1426 -> 0.1469`, `difference within noise`); `C -> D` (`N=70` shared) also has overlapping 95% CIs (`difference within noise`).
+- **Error Attribution (`dry_run`, `N=35` cases, Mock LLM)**: `LLM-Only` (`N=35`): `Top-1 = 1.0`, `Top-2 = 1.0`, `Mean Tokens = 449.66`; `Graph-Based` (`N=35`): `Top-1 = 0.8`, `Top-2 = 1.0`, `Mean Tokens = 0.0`. *(Note: Mock LLM returns the planted suspect ID directly, so LLM-only attribution reflects the test harness rather than live model accuracy.)*
 
 - **Lineage Scaling (`dry_run`)**: Graph index (`impact_of_source`) used **0 LLM calls / 0 tokens** across `10, 25, 50, 100` audit records (`1.0000` recall), whereas the no-graph LLM scan baseline required `10 -> 25 -> 50 -> 100` calls and `2,214 -> 5,596 -> 11,047 -> 22,888` tokens.
 

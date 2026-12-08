@@ -287,22 +287,26 @@ Runtime note from the README: about 14 tokens/s on an Apple M5, roughly 15 to 45
 
 Also note L1, a clean approval, is only 0.60 in the live run. Find out why (likely the disagreement cap or a penalty) by reading its audit record.
 
-### 12.2 Mock-LLM results (`--dry-run`, 70 scenarios)
+### 12.2 Mock LLM (pipeline harness) results (`--dry-run`, `benchmarks/results/dry_run/`)
 
-| Variant | Accuracy | Conflict F1 | Provenance integrity | ECE |
-| --- | ---: | ---: | ---: | ---: |
-| A | 0.643 | 0.000 | 0.000 | 0.207 |
-| B | 0.900 | 0.885 | 0.629 | 0.086 |
-| C | 0.900 | 0.885 | 1.000 | 0.086 |
-| D | 0.900 | 0.983 | 1.000 | 0.190 |
-| E (N = 35) | 0.829 | 0.966 | 1.000 | 0.147 |
-| F | 0.900 | 1.000 | 1.000 | 0.202 |
+| Variant | N | Accuracy (95% CI) | Conflict F1 | Provenance integrity | ECE (95% CI) |
+| --- | ---: | --- | ---: | ---: | --- |
+| A | 70 | 0.6429 [0.529, 0.743] | 0.0000 | 0.0000 | 0.2071 [0.093, 0.321] |
+| B | 70 | 0.9000 [0.829, 0.957] | 0.8846 | 0.6286 | 0.0860 [0.067, 0.158] |
+| C | 70 | 0.9000 [0.829, 0.957] | 0.8846 | 1.0000 | 0.0860 [0.067, 0.158] |
+| D | 70 | 0.9000 [0.829, 0.957] | 0.9825 | 1.0000 | 0.1897 [0.127, 0.247] |
+| D on the same scenarios as E | 35 | 0.8286 [0.686, 0.943] | 0.9655 | 1.0000 | 0.1426 [0.091, 0.253] |
+| E | 35 | 0.8286 [0.686, 0.943] | 0.9655 | 1.0000 | 0.1469 [0.026, 0.271] |
+| F | 70 | 0.9000 [0.829, 0.957] | 1.0000 | 1.0000 | 0.2019 [0.134, 0.258] |
 
-**Do not read these as Gemma's performance.** The mock is deterministic and exists to test the harness. They show that every metric, plot and scaling loop runs end to end. Two patterns are worth noticing for what they teach about metrics, not about the model:
+- **Error Attribution (`dry_run`, `N=35`, Mock LLM (pipeline harness))**: LLM-Only (`N=35`) `Top-1 = 1.0`, `Top-2 = 1.0`, `Mean Tokens = 449.66`; Graph-Based (`N=35`) `Top-1 = 0.8`, `Top-2 = 1.0`, `Mean Tokens = 0.0`. Because `dry_run` directly returns the planted suspect ID, treat LLM-only numbers here as a harness check.
+
+**Do not read these as Gemma's performance.** The mock is deterministic and exists to test the harness. They show that every metric, plot and scaling loop runs end to end. Three patterns are worth noticing for what they teach about metrics, not about the model:
 - B, C, D and F have the same accuracy, so safeguards that don't change the label can't show up in accuracy. They show up in provenance integrity and conflict F1.
-- D and F have *higher* ECE than B. A cap that lowers confidence can make calibration look worse on this data. Reporting that honestly is the point of the "what did not improve" section.
+- Comparing D (`N=70`) to E (`N=35`) directly is apples-to-oranges; `D on the same scenarios as E` (`N=35`) matches E on accuracy (`0.8286 -> 0.8286`) and has overlapping 95% CIs on ECE (`0.1426 -> 0.1469`), so differences are **within noise**.
+- D and F have higher point-estimate ECE than B because a deterministic confidence cap can make calibration look worse on this synthetic distribution, though their 95% CIs overlap (`difference within noise`). Reporting that honestly is the point of `## What Did Not Improve`.
 
-To get real numbers, run: `python -m benchmarks.run --limit 20 --variants A B C D E F --out benchmarks/results/gemma4_live_20`, then `python -m benchmarks.report --run gemma4_live_20`.
+To get real numbers, run: `python -m benchmarks.run --limit 20 --variants A B C D E F --out benchmarks/results/gemma4_live_20` (uses seeded stratified sampling across domains and scenario types, always including `loan`), then `python -m benchmarks.report --run gemma4_live_20`.
 
 ### 12.3 Lineage scaling (the graph's measurable benefit)
 
