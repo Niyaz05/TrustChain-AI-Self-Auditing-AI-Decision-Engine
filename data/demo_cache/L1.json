@@ -2,7 +2,7 @@
   "case_id": "L1",
   "is_replay": true,
   "recorded_by_model": "gemma4",
-  "recorded_at": "2026-12-06T15:14:14.700518+00:00",
+  "recorded_at": "2026-12-08T12:28:13.743705+00:00",
   "case": {
     "id": "L1",
     "domain": "loan",
@@ -63,30 +63,21 @@
     ]
   },
   "decision": {
-    "decision": "Approve the residential mortgage for L1, pending final human review.",
+    "decision": "Approve the residential mortgage for L1, pending final review by a licensed loan officer.",
     "decision_label": "APPROVE",
     "confidence": 0.6,
     "domain": "loan",
     "reasoning_path": [
       "The application meets all updated underwriting thresholds defined in Version 2 of the lending policy (E2).",
-      "DTI (22.5%) is well below the conditional limit of 50% (E7), and the credit score (760) exceeds the minimum requirement of 640 (E7, E2).",
-      "The LTV ratio (70.0%) is below the maximum allowed threshold of 85% (E7, E2).",
-      "Employment tenure (5 years) meets the minimum requirement of 1 year (E7, E2).",
-      "Documentation requirements are met: income proof consists of 3 payslips (E7), and all necessary data points were provided (E4, E5, E6).",
+      "Calculations confirm DTI (22.5%), Credit Score (760), LTV (70.0%), and Employment Tenure (5 years) all pass the requirements set by E2, as confirmed by internal checks (E7).",
+      "The required documentation (3 payslips/tax return) is met (E7).",
+      "Since automated underwriting recommendations require human review before final approval, a licensed loan officer must provide final sign-off (E3).",
       "Confidence capped due to conflicting evidence"
     ],
     "evidence": [
       {
-        "id": "E1",
-        "content": "Consumer Mortgage & Personal Lending Policy (Version 1). Max DTI: 40%. Min credit score: 650.",
-        "source": "lending_policy_v1.txt",
-        "reliability": 0.72,
-        "timestamp": "2022-03-01",
-        "computed_by": null
-      },
-      {
         "id": "E2",
-        "content": "Consumer Mortgage & Personal Lending Policy (Version 2). Max DTI: 45% or 50%. Min credit score: 640.",
+        "content": "Max DTI: 45% (or 50% if score >= 720); Min credit score: 640; Max LTV: 85%; Min employment: 1 year.",
         "source": "lending_policy_v2.txt",
         "reliability": 0.94,
         "timestamp": "2025-02-10",
@@ -101,35 +92,19 @@
         "computed_by": null
       },
       {
-        "id": "E4",
-        "content": "Applicant L1 requests $280k mortgage on $400k property; income $8000.",
-        "source": "L1/application_form.txt",
-        "reliability": 0.65,
-        "timestamp": "2025-04-10",
-        "computed_by": null
-      },
-      {
-        "id": "E5",
-        "content": "Verified monthly income: $8,000; debt: $1,800.",
-        "source": "L1/bank_statement.txt",
-        "reliability": 0.94,
-        "timestamp": "2025-04-09",
-        "computed_by": null
-      },
-      {
-        "id": "E6",
-        "content": "FICO score is 760; total monthly debt obligations: $1,800.",
-        "source": "L1/credit_report.txt",
-        "reliability": 0.95,
-        "timestamp": "2025-04-10",
-        "computed_by": null
-      },
-      {
         "id": "E7",
-        "content": "3 payslips confirm $8k income and 5 years employment. DTI: 22.5%. Score: 760.",
+        "content": "Verified 3-month consolidated payroll statement confirms gross monthly pay is $8,000 with 5 years of continuous employment.",
         "source": "L1/payslip.txt",
         "reliability": 0.96,
         "timestamp": "2025-04-08",
+        "computed_by": null
+      },
+      {
+        "id": "E1",
+        "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+        "source": "lending_policy_v1.txt",
+        "reliability": 0.72,
+        "timestamp": "2022-03-01",
         "computed_by": null
       },
       {
@@ -177,25 +152,25 @@
       {
         "evidence_a": "E1",
         "evidence_b": "E2",
-        "description": "The lending policy has changed significantly from Version 1 (2022) to Version 2 (2025), altering thresholds for DTI, minimum credit score, LTV, and required employment years.",
+        "description": "The older policy (E1, 2022) required a minimum credit score of 650 and max LTV of 80%, which are superseded by the newer policy (E2, 2025).",
         "detected_by": "llm"
       }
     ],
     "missing_info": [
-      "Confirmation of the current effective version of the lending policy (E2 is preferred due to date)."
+      "The final sign-off from a licensed loan officer or compliance reviewer is required but not present in the context."
     ],
     "policy_constraints": [
-      "Maximum DTI: 45% or up to 50% if credit score >= 720 (E2)",
+      "Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)",
       "Minimum credit score: 640 FICO (E2)",
       "Maximum LTV: 85% of appraised property value (E2)",
       "Minimum employment: 1 year of continuous employment (E2)",
       "Income proof: 3 payslips or a tax return required (E2)",
-      "Human review is mandatory for final credit authority (E3)"
+      "Human review is mandatory for all automated underwriting recommendations (E3)"
     ],
     "usage": {
       "prompt_tokens": 3332,
-      "completion_tokens": 1749,
-      "latency_s": 127.5056,
+      "completion_tokens": 1393,
+      "latency_s": 109.5765,
       "retries": 0,
       "estimated": false
     },
@@ -322,7 +297,7 @@
       {
         "stage": "Extract & verify policy rules",
         "actor": "llm",
-        "duration_s": 56.8213
+        "duration_s": 54.4675
       },
       {
         "stage": "Run code checks (DTI, LTV, score, tenure)",
@@ -337,36 +312,28 @@
       {
         "stage": "LLM reasoning",
         "actor": "llm",
-        "duration_s": 70.7058
+        "duration_s": 55.1315
       },
       {
         "stage": "Safeguards & calibration",
         "actor": "code",
-        "duration_s": 0.0054
+        "duration_s": 0.0012
       }
     ]
   },
   "audit_record": {
-    "decision_id": "d9879ab1-6851-4851-b020-45e58492cff7",
-    "timestamp": "2026-12-06T15:14:14.698457+00:00",
+    "decision_id": "4afb7516-da71-4245-8ce3-ff4c129d3f89",
+    "timestamp": "2026-12-08T12:28:13.742653+00:00",
     "domain": "loan",
     "category": "loan:APPROVE",
     "input_query": "Should loan application #L1 be approved?",
-    "decision": "Approve the residential mortgage for L1, pending final human review.",
+    "decision": "Approve the residential mortgage for L1, pending final review by a licensed loan officer.",
     "decision_label": "APPROVE",
     "confidence_at_decision": 0.6,
     "evidence": [
       {
-        "id": "E1",
-        "content": "Consumer Mortgage & Personal Lending Policy (Version 1). Max DTI: 40%. Min credit score: 650.",
-        "source": "lending_policy_v1.txt",
-        "reliability": 0.72,
-        "timestamp": "2022-03-01",
-        "computed_by": null
-      },
-      {
         "id": "E2",
-        "content": "Consumer Mortgage & Personal Lending Policy (Version 2). Max DTI: 45% or 50%. Min credit score: 640.",
+        "content": "Max DTI: 45% (or 50% if score >= 720); Min credit score: 640; Max LTV: 85%; Min employment: 1 year.",
         "source": "lending_policy_v2.txt",
         "reliability": 0.94,
         "timestamp": "2025-02-10",
@@ -381,35 +348,19 @@
         "computed_by": null
       },
       {
-        "id": "E4",
-        "content": "Applicant L1 requests $280k mortgage on $400k property; income $8000.",
-        "source": "L1/application_form.txt",
-        "reliability": 0.65,
-        "timestamp": "2025-04-10",
-        "computed_by": null
-      },
-      {
-        "id": "E5",
-        "content": "Verified monthly income: $8,000; debt: $1,800.",
-        "source": "L1/bank_statement.txt",
-        "reliability": 0.94,
-        "timestamp": "2025-04-09",
-        "computed_by": null
-      },
-      {
-        "id": "E6",
-        "content": "FICO score is 760; total monthly debt obligations: $1,800.",
-        "source": "L1/credit_report.txt",
-        "reliability": 0.95,
-        "timestamp": "2025-04-10",
-        "computed_by": null
-      },
-      {
         "id": "E7",
-        "content": "3 payslips confirm $8k income and 5 years employment. DTI: 22.5%. Score: 760.",
+        "content": "Verified 3-month consolidated payroll statement confirms gross monthly pay is $8,000 with 5 years of continuous employment.",
         "source": "L1/payslip.txt",
         "reliability": 0.96,
         "timestamp": "2025-04-08",
+        "computed_by": null
+      },
+      {
+        "id": "E1",
+        "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+        "source": "lending_policy_v1.txt",
+        "reliability": 0.72,
+        "timestamp": "2022-03-01",
         "computed_by": null
       },
       {
@@ -456,23 +407,10 @@
     "evidence_graph": {
       "nodes": [
         {
-          "id": "E1",
-          "label": "E1",
-          "title": "[lending_policy_v1.txt] Consumer Mortgage & Personal Lending Policy (Version 1). Max DTI: 40%. Min credit score: 650.\nReliability: 0.72",
-          "color": "#4A90D9",
-          "shape": "ellipse",
-          "size": 29.4,
-          "node_type": "evidence",
-          "source": "lending_policy_v1.txt",
-          "reliability": 0.72,
-          "timestamp": "2022-03-01",
-          "borderWidth": 3
-        },
-        {
           "id": "E2",
           "label": "E2",
-          "title": "[lending_policy_v2.txt] Consumer Mortgage & Personal Lending Policy (Version 2). Max DTI: 45% or 50%. Min credit score: 640.\nReliability: 0.94",
-          "color": "#4A90D9",
+          "title": "[lending_policy_v2.txt] Max DTI: 45% (or 50% if score >= 720); Min credit score: 640; Max LTV: 85%; Min employment: 1 year.\nReliability: 0.94",
+          "color": "#8FB4FF",
           "shape": "ellipse",
           "size": 33.8,
           "node_type": "evidence",
@@ -485,7 +423,7 @@
           "id": "E3",
           "label": "E3",
           "title": "[regulatory_guidelines.md] Human review is required for all automated underwriting recommendations.\nReliability: 0.96",
-          "color": "#4A90D9",
+          "color": "#8FB4FF",
           "shape": "ellipse",
           "size": 34.2,
           "node_type": "evidence",
@@ -494,46 +432,10 @@
           "timestamp": "2025-01-05"
         },
         {
-          "id": "E4",
-          "label": "E4",
-          "title": "[L1/application_form.txt] Applicant L1 requests $280k mortgage on $400k property; income $8000.\nReliability: 0.65",
-          "color": "#4A90D9",
-          "shape": "ellipse",
-          "size": 28.0,
-          "node_type": "evidence",
-          "source": "L1/application_form.txt",
-          "reliability": 0.65,
-          "timestamp": "2025-04-10"
-        },
-        {
-          "id": "E5",
-          "label": "E5",
-          "title": "[L1/bank_statement.txt] Verified monthly income: $8,000; debt: $1,800.\nReliability: 0.94",
-          "color": "#4A90D9",
-          "shape": "ellipse",
-          "size": 33.8,
-          "node_type": "evidence",
-          "source": "L1/bank_statement.txt",
-          "reliability": 0.94,
-          "timestamp": "2025-04-09"
-        },
-        {
-          "id": "E6",
-          "label": "E6",
-          "title": "[L1/credit_report.txt] FICO score is 760; total monthly debt obligations: $1,800.\nReliability: 0.95",
-          "color": "#4A90D9",
-          "shape": "ellipse",
-          "size": 34.0,
-          "node_type": "evidence",
-          "source": "L1/credit_report.txt",
-          "reliability": 0.95,
-          "timestamp": "2025-04-10"
-        },
-        {
           "id": "E7",
           "label": "E7",
-          "title": "[L1/payslip.txt] 3 payslips confirm $8k income and 5 years employment. DTI: 22.5%. Score: 760.\nReliability: 0.96",
-          "color": "#4A90D9",
+          "title": "[L1/payslip.txt] Verified 3-month consolidated payroll statement confirms gross monthly pay is $8,000 with 5 years of continuous employment.\nReliability: 0.96",
+          "color": "#8FB4FF",
           "shape": "ellipse",
           "size": 34.2,
           "node_type": "evidence",
@@ -542,10 +444,23 @@
           "timestamp": "2025-04-08"
         },
         {
+          "id": "E1",
+          "label": "E1",
+          "title": "[lending_policy_v1.txt] SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.\nReliability: 0.72",
+          "color": "#8FB4FF",
+          "shape": "ellipse",
+          "size": 29.4,
+          "node_type": "evidence",
+          "source": "lending_policy_v1.txt",
+          "reliability": 0.72,
+          "timestamp": "2022-03-01",
+          "borderWidth": 3
+        },
+        {
           "id": "CHK_6",
           "label": "CHK_6",
           "title": "[CODE CHECK] DTI Ratio Check (conditional limit 50% for score >= 720): (monthly_debt / monthly_income) * 100 = 22.5 (limit 50.0) -> PASS",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "shape": "hexagon",
           "size": 24.0,
           "node_type": "code_check",
@@ -558,7 +473,7 @@
           "id": "CHK_7",
           "label": "CHK_7",
           "title": "[CODE CHECK] Minimum Credit Score Check: credit_score >= threshold = 760.0 (limit 640.0) -> PASS",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "shape": "hexagon",
           "size": 24.0,
           "node_type": "code_check",
@@ -571,7 +486,7 @@
           "id": "CHK_8",
           "label": "CHK_8",
           "title": "[CODE CHECK] Loan-to-Value (LTV) Check: (loan_amount / property_value) * 100 = 70.0 (limit 85.0) -> PASS",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "shape": "hexagon",
           "size": 24.0,
           "node_type": "code_check",
@@ -584,7 +499,7 @@
           "id": "CHK_9",
           "label": "CHK_9",
           "title": "[CODE CHECK] Employment Tenure Check: employment_years >= threshold = 5.0 (limit 1.0) -> PASS",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "shape": "hexagon",
           "size": 24.0,
           "node_type": "code_check",
@@ -597,7 +512,7 @@
           "id": "CHK_10",
           "label": "CHK_10",
           "title": "[CODE CHECK] Verified Income Proof Check: payslip_count >= threshold or tax_return = 3.0 (limit 3.0) -> PASS",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "shape": "hexagon",
           "size": 24.0,
           "node_type": "code_check",
@@ -610,7 +525,7 @@
           "id": "R1",
           "label": "R1",
           "title": "The application meets all updated underwriting thresholds defined in Version 2 of the lending policy (E2).",
-          "color": "#8C8C8C",
+          "color": "#8792A3",
           "shape": "box",
           "size": 12,
           "node_type": "reasoning"
@@ -618,8 +533,8 @@
         {
           "id": "R2",
           "label": "R2",
-          "title": "DTI (22.5%) is well below the conditional limit of 50% (E7), and the credit score (760) exceeds the minimum requirement of 640 (E7, E2).",
-          "color": "#8C8C8C",
+          "title": "Calculations confirm DTI (22.5%), Credit Score (760), LTV (70.0%), and Employment Tenure (5 years) all pass the requirements set by E2, as confirmed by internal checks (E7).",
+          "color": "#8792A3",
           "shape": "box",
           "size": 12,
           "node_type": "reasoning"
@@ -627,8 +542,8 @@
         {
           "id": "R3",
           "label": "R3",
-          "title": "The LTV ratio (70.0%) is below the maximum allowed threshold of 85% (E7, E2).",
-          "color": "#8C8C8C",
+          "title": "The required documentation (3 payslips/tax return) is met (E7).",
+          "color": "#8792A3",
           "shape": "box",
           "size": 12,
           "node_type": "reasoning"
@@ -636,8 +551,8 @@
         {
           "id": "R4",
           "label": "R4",
-          "title": "Employment tenure (5 years) meets the minimum requirement of 1 year (E7, E2).",
-          "color": "#8C8C8C",
+          "title": "Since automated underwriting recommendations require human review before final approval, a licensed loan officer must provide final sign-off (E3).",
+          "color": "#8792A3",
           "shape": "box",
           "size": 12,
           "node_type": "reasoning"
@@ -645,17 +560,8 @@
         {
           "id": "R5",
           "label": "R5",
-          "title": "Documentation requirements are met: income proof consists of 3 payslips (E7), and all necessary data points were provided (E4, E5, E6).",
-          "color": "#8C8C8C",
-          "shape": "box",
-          "size": 12,
-          "node_type": "reasoning"
-        },
-        {
-          "id": "R6",
-          "label": "R6",
           "title": "Confidence capped due to conflicting evidence",
-          "color": "#8C8C8C",
+          "color": "#8792A3",
           "shape": "box",
           "size": 12,
           "node_type": "reasoning"
@@ -663,10 +569,10 @@
         {
           "id": "DECISION",
           "label": "DECISION\n[APPROVE]",
-          "title": "[APPROVE] (loan) Decision: Approve the residential mortgage for L1, pending final human review.\nConfidence: 0.6",
+          "title": "[APPROVE] (loan) Decision: Approve the residential mortgage for L1, pending final review by a licensed loan officer.\nConfidence: 0.6",
           "shape": "diamond",
           "size": 40,
-          "color": "#F39C12",
+          "color": "#F5B942",
           "node_type": "decision",
           "decision_label": "APPROVE",
           "domain": "loan"
@@ -674,201 +580,131 @@
       ],
       "edges": [
         {
-          "source": "E1",
-          "target": "E2",
-          "color": "#E74C3C",
-          "width": 3.0,
-          "dashes": true,
-          "arrows": "to;from",
-          "title": "The lending policy has changed significantly from Version 1 (2022) to Version 2 (2025), altering thresholds for DTI, minimum credit score, LTV, and required employment years.",
-          "edge_type": "conflict"
-        },
-        {
           "source": "E2",
           "target": "R1",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "E2",
           "target": "R2",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.5,
           "edge_type": "support"
         },
         {
-          "source": "E2",
-          "target": "R3",
-          "color": "#AAAAAA",
-          "width": 1.5,
-          "edge_type": "support"
-        },
-        {
-          "source": "E2",
+          "source": "E3",
           "target": "R4",
-          "color": "#AAAAAA",
-          "width": 1.5,
-          "edge_type": "support"
-        },
-        {
-          "source": "E4",
-          "target": "CHK_8",
-          "color": "#14B8A6",
-          "width": 1.5,
-          "edge_type": "code_input"
-        },
-        {
-          "source": "E4",
-          "target": "R5",
-          "color": "#AAAAAA",
-          "width": 1.5,
-          "edge_type": "support"
-        },
-        {
-          "source": "E5",
-          "target": "CHK_6",
-          "color": "#14B8A6",
-          "width": 1.5,
-          "edge_type": "code_input"
-        },
-        {
-          "source": "E5",
-          "target": "R5",
-          "color": "#AAAAAA",
-          "width": 1.5,
-          "edge_type": "support"
-        },
-        {
-          "source": "E6",
-          "target": "CHK_7",
-          "color": "#14B8A6",
-          "width": 1.5,
-          "edge_type": "code_input"
-        },
-        {
-          "source": "E6",
-          "target": "R5",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "E7",
           "target": "CHK_6",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "code_input"
         },
         {
           "source": "E7",
           "target": "CHK_9",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "code_input"
         },
         {
           "source": "E7",
           "target": "R2",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "E7",
           "target": "R3",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.5,
           "edge_type": "support"
         },
         {
-          "source": "E7",
-          "target": "R4",
-          "color": "#AAAAAA",
-          "width": 1.5,
-          "edge_type": "support"
-        },
-        {
-          "source": "E7",
-          "target": "R5",
-          "color": "#AAAAAA",
-          "width": 1.5,
-          "edge_type": "support"
+          "source": "E1",
+          "target": "E2",
+          "color": "#FF7B7B",
+          "width": 3.0,
+          "dashes": true,
+          "arrows": "to;from",
+          "title": "The older policy (E1, 2022) required a minimum credit score of 650 and max LTV of 80%, which are superseded by the newer policy (E2, 2025).",
+          "edge_type": "conflict"
         },
         {
           "source": "CHK_6",
           "target": "R1",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "CHK_7",
           "target": "R1",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "CHK_8",
           "target": "R1",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "CHK_9",
           "target": "R1",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "CHK_10",
           "target": "R1",
-          "color": "#14B8A6",
+          "color": "#4ECDC4",
           "width": 1.5,
           "edge_type": "support"
         },
         {
           "source": "R1",
           "target": "R2",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.0,
           "edge_type": "chain"
         },
         {
           "source": "R2",
           "target": "R3",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.0,
           "edge_type": "chain"
         },
         {
           "source": "R3",
           "target": "R4",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.0,
           "edge_type": "chain"
         },
         {
           "source": "R4",
           "target": "R5",
-          "color": "#AAAAAA",
+          "color": "#5B6678",
           "width": 1.0,
           "edge_type": "chain"
         },
         {
           "source": "R5",
-          "target": "R6",
-          "color": "#AAAAAA",
-          "width": 1.0,
-          "edge_type": "chain"
-        },
-        {
-          "source": "R6",
           "target": "DECISION",
-          "color": "#27AE60",
+          "color": "#3DD68C",
           "width": 2.0,
           "edge_type": "conclusion"
         }
@@ -876,30 +712,29 @@
     },
     "reasoning_path": [
       "The application meets all updated underwriting thresholds defined in Version 2 of the lending policy (E2).",
-      "DTI (22.5%) is well below the conditional limit of 50% (E7), and the credit score (760) exceeds the minimum requirement of 640 (E7, E2).",
-      "The LTV ratio (70.0%) is below the maximum allowed threshold of 85% (E7, E2).",
-      "Employment tenure (5 years) meets the minimum requirement of 1 year (E7, E2).",
-      "Documentation requirements are met: income proof consists of 3 payslips (E7), and all necessary data points were provided (E4, E5, E6).",
+      "Calculations confirm DTI (22.5%), Credit Score (760), LTV (70.0%), and Employment Tenure (5 years) all pass the requirements set by E2, as confirmed by internal checks (E7).",
+      "The required documentation (3 payslips/tax return) is met (E7).",
+      "Since automated underwriting recommendations require human review before final approval, a licensed loan officer must provide final sign-off (E3).",
       "Confidence capped due to conflicting evidence"
     ],
     "conflicts_detected": [
       {
         "evidence_a": "E1",
         "evidence_b": "E2",
-        "description": "The lending policy has changed significantly from Version 1 (2022) to Version 2 (2025), altering thresholds for DTI, minimum credit score, LTV, and required employment years.",
+        "description": "The older policy (E1, 2022) required a minimum credit score of 650 and max LTV of 80%, which are superseded by the newer policy (E2, 2025).",
         "detected_by": "llm"
       }
     ],
     "missing_info": [
-      "Confirmation of the current effective version of the lending policy (E2 is preferred due to date)."
+      "The final sign-off from a licensed loan officer or compliance reviewer is required but not present in the context."
     ],
     "policy_constraints": [
-      "Maximum DTI: 45% or up to 50% if credit score >= 720 (E2)",
+      "Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)",
       "Minimum credit score: 640 FICO (E2)",
       "Maximum LTV: 85% of appraised property value (E2)",
       "Minimum employment: 1 year of continuous employment (E2)",
       "Income proof: 3 payslips or a tax return required (E2)",
-      "Human review is mandatory for final credit authority (E3)"
+      "Human review is mandatory for all automated underwriting recommendations (E3)"
     ],
     "checks": [
       {
@@ -1024,7 +859,7 @@
       {
         "stage": "Extract & verify policy rules",
         "actor": "llm",
-        "duration_s": 56.8213
+        "duration_s": 54.4675
       },
       {
         "stage": "Run code checks (DTI, LTV, score, tenure)",
@@ -1039,18 +874,18 @@
       {
         "stage": "LLM reasoning",
         "actor": "llm",
-        "duration_s": 70.7058
+        "duration_s": 55.1315
       },
       {
         "stage": "Safeguards & calibration",
         "actor": "code",
-        "duration_s": 0.0054
+        "duration_s": 0.0012
       }
     ],
     "usage": {
       "prompt_tokens": 3332,
-      "completion_tokens": 1749,
-      "latency_s": 127.5056,
+      "completion_tokens": 1393,
+      "latency_s": 109.5765,
       "retries": 0,
       "estimated": false
     },
@@ -1059,37 +894,28 @@
     "error_attribution": null,
     "error_attribution_llm": null,
     "error_attribution_graph": null,
-    "audit_bytes_without_graph": 7701,
-    "audit_bytes_with_graph": 16100
+    "audit_bytes_without_graph": 7481,
+    "audit_bytes_with_graph": 14231
   },
   "trace": {
     "variant": "F",
-    "raw_output": "{\n  \"decision\": \"Approve the residential mortgage for L1, pending final human review.\",\n  \"decision_label\": \"APPROVE\",\n  \"confidence\": 0.85,\n  \"reasoning_path\": [\n    \"The application meets all updated underwriting thresholds defined in Version 2 of the lending policy (E2).\",\n    \"DTI (22.5%) is well below the conditional limit of 50% (E7), and the credit score (760) exceeds the minimum requirement of 640 (E7, E2).\",\n    \"The LTV ratio (70.0%) is below the maximum allowed threshold of 85% (E7, E2).\",\n    \"Employment tenure (5 years) meets the minimum requirement of 1 year (E7, E2).\",\n    \"Documentation requirements are met: income proof consists of 3 payslips (E7), and all necessary data points were provided (E4, E5, E6).\"\n  ],\n  \"evidence\": [\n    {\n      \"id\": \"E1\",\n      \"content\": \"Consumer Mortgage & Personal Lending Policy (Version 1). Max DTI: 40%. Min credit score: 650.\",\n      \"source\": \"lending_policy_v1.txt\",\n      \"reliability\": 0.72,\n      \"timestamp\": \"2022-03-01\"\n    },\n    {\n      \"id\": \"E2\",\n      \"content\": \"Consumer Mortgage & Personal Lending Policy (Version 2). Max DTI: 45% or 50%. Min credit score: 640.\",\n      \"source\": \"lending_policy_v2.txt\",\n      \"reliability\": 0.94,\n      \"timestamp\": \"2025-02-10\"\n    },\n    {\n      \"id\": \"E3\",\n      \"content\": \"Human review is required for all automated underwriting recommendations.\",\n      \"source\": \"regulatory_guidelines.md\",\n      \"reliability\": 0.96,\n      \"timestamp\": \"2025-01-05\"\n    },\n    {\n      \"id\": \"E4\",\n      \"content\": \"Applicant L1 requests $280k mortgage on $400k property; income $8000.\",\n      \"source\": \"application_form.txt\",\n      \"reliability\": 0.65,\n      \"timestamp\": \"2025-04-10\"\n    },\n    {\n      \"id\": \"E5\",\n      \"content\": \"Verified monthly income: $8,000; debt: $1,800.\",\n      \"source\": \"bank_statement.txt\",\n      \"reliability\": 0.94,\n      \"timestamp\": \"2025-04-09\"\n    },\n    {\n      \"id\": \"E6\",\n      \"content\": \"FICO score is 760; total monthly debt obligations: $1,800.\",\n      \"source\": \"credit_report.txt\",\n      \"reliability\": 0.95,\n      \"timestamp\": \"2025-04-10\"\n    },\n    {\n      \"id\": \"E7\",\n      \"content\": \"3 payslips confirm $8k income and 5 years employment. DTI: 22.5%. Score: 760.\",\n      \"source\": \"payslip.txt\",\n      \"reliability\": 0.96,\n      \"timestamp\": \"2025-04-08\"\n    }\n  ],\n  \"conflicts\": [\n    {\n      \"evidence_a\": \"E1\",\n      \"evidence_b\": \"E2\",\n      \"description\": \"The lending policy has changed significantly from Version 1 (2022) to Version 2 (2025), altering thresholds for DTI, minimum credit score, LTV, and required employment years.\"\n    }\n  ],\n  \"missing_info\": [\n    \"Confirmation of the current effective version of the lending policy (E2 is preferred due to date).\"\n  ],\n  \"policy_constraints\": [\n    \"Maximum DTI: 45% or up to 50% if credit score >= 720 (E2)\",\n    \"Minimum credit score: 640 FICO (E2)\",\n    \"Maximum LTV: 85% of appraised property value (E2)\",\n    \"Minimum employment: 1 year of continuous employment (E2)\",\n    \"Income proof: 3 payslips or a tax return required (E2)\",\n    \"Human review is mandatory for final credit authority (E3)\"\n  ]\n}",
+    "raw_output": "{\n  \"decision\": \"Approve the residential mortgage for L1, pending final review by a licensed loan officer.\",\n  \"decision_label\": \"APPROVE\",\n  \"confidence\": 0.95,\n  \"reasoning_path\": [\n    \"The application meets all updated underwriting thresholds defined in Version 2 of the lending policy (E2).\",\n    \"Calculations confirm DTI (22.5%), Credit Score (760), LTV (70.0%), and Employment Tenure (5 years) all pass the requirements set by E2, as confirmed by internal checks (E7).\",\n    \"The required documentation (3 payslips/tax return) is met (E7).\",\n    \"Since automated underwriting recommendations require human review before final approval, a licensed loan officer must provide final sign-off (E3).\"\n  ],\n  \"evidence\": [\n    {\n      \"id\": \"E2\",\n      \"content\": \"Max DTI: 45% (or 50% if score >= 720); Min credit score: 640; Max LTV: 85%; Min employment: 1 year.\",\n      \"source\": \"lending_policy_v2.txt\",\n      \"reliability\": 0.94,\n      \"timestamp\": \"2025-02-10\"\n    },\n    {\n      \"id\": \"E3\",\n      \"content\": \"Human review is required for all automated underwriting recommendations.\",\n      \"source\": \"regulatory_guidelines.md\",\n      \"reliability\": 0.96,\n      \"timestamp\": \"2025-01-05\"\n    },\n    {\n      \"id\": \"E7\",\n      \"content\": \"Verified 3-month consolidated payroll statement confirms gross monthly pay is $8,000 with 5 years of continuous employment.\",\n      \"source\": \"L1/payslip.txt\",\n      \"reliability\": 0.96,\n      \"timestamp\": \"2025-04-08\"\n    }\n  ],\n  \"conflicts\": [\n    {\n      \"evidence_a\": \"E1\",\n      \"evidence_b\": \"E2\",\n      \"description\": \"The older policy (E1, 2022) required a minimum credit score of 650 and max LTV of 80%, which are superseded by the newer policy (E2, 2025).\"\n    }\n  ],\n  \"missing_info\": [\n    \"The final sign-off from a licensed loan officer or compliance reviewer is required but not present in the context.\"\n  ],\n  \"policy_constraints\": [\n    \"Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)\",\n    \"Minimum credit score: 640 FICO (E2)\",\n    \"Maximum LTV: 85% of appraised property value (E2)\",\n    \"Minimum employment: 1 year of continuous employment (E2)\",\n    \"Income proof: 3 payslips or a tax return required (E2)\",\n    \"Human review is mandatory for all automated underwriting recommendations (E3)\"\n  ]\n}",
     "parsed_output": {
-      "decision": "Approve the residential mortgage for L1, pending final human review.",
+      "decision": "Approve the residential mortgage for L1, pending final review by a licensed loan officer.",
       "decision_label": "APPROVE",
       "confidence": 0.6,
       "domain": "loan",
       "reasoning_path": [
         "The application meets all updated underwriting thresholds defined in Version 2 of the lending policy (E2).",
-        "DTI (22.5%) is well below the conditional limit of 50% (E7), and the credit score (760) exceeds the minimum requirement of 640 (E7, E2).",
-        "The LTV ratio (70.0%) is below the maximum allowed threshold of 85% (E7, E2).",
-        "Employment tenure (5 years) meets the minimum requirement of 1 year (E7, E2).",
-        "Documentation requirements are met: income proof consists of 3 payslips (E7), and all necessary data points were provided (E4, E5, E6).",
+        "Calculations confirm DTI (22.5%), Credit Score (760), LTV (70.0%), and Employment Tenure (5 years) all pass the requirements set by E2, as confirmed by internal checks (E7).",
+        "The required documentation (3 payslips/tax return) is met (E7).",
+        "Since automated underwriting recommendations require human review before final approval, a licensed loan officer must provide final sign-off (E3).",
         "Confidence capped due to conflicting evidence"
       ],
       "evidence": [
         {
-          "id": "E1",
-          "content": "Consumer Mortgage & Personal Lending Policy (Version 1). Max DTI: 40%. Min credit score: 650.",
-          "source": "lending_policy_v1.txt",
-          "reliability": 0.72,
-          "timestamp": "2022-03-01",
-          "computed_by": null
-        },
-        {
           "id": "E2",
-          "content": "Consumer Mortgage & Personal Lending Policy (Version 2). Max DTI: 45% or 50%. Min credit score: 640.",
+          "content": "Max DTI: 45% (or 50% if score >= 720); Min credit score: 640; Max LTV: 85%; Min employment: 1 year.",
           "source": "lending_policy_v2.txt",
           "reliability": 0.94,
           "timestamp": "2025-02-10",
@@ -1104,35 +930,19 @@
           "computed_by": null
         },
         {
-          "id": "E4",
-          "content": "Applicant L1 requests $280k mortgage on $400k property; income $8000.",
-          "source": "L1/application_form.txt",
-          "reliability": 0.65,
-          "timestamp": "2025-04-10",
-          "computed_by": null
-        },
-        {
-          "id": "E5",
-          "content": "Verified monthly income: $8,000; debt: $1,800.",
-          "source": "L1/bank_statement.txt",
-          "reliability": 0.94,
-          "timestamp": "2025-04-09",
-          "computed_by": null
-        },
-        {
-          "id": "E6",
-          "content": "FICO score is 760; total monthly debt obligations: $1,800.",
-          "source": "L1/credit_report.txt",
-          "reliability": 0.95,
-          "timestamp": "2025-04-10",
-          "computed_by": null
-        },
-        {
           "id": "E7",
-          "content": "3 payslips confirm $8k income and 5 years employment. DTI: 22.5%. Score: 760.",
+          "content": "Verified 3-month consolidated payroll statement confirms gross monthly pay is $8,000 with 5 years of continuous employment.",
           "source": "L1/payslip.txt",
           "reliability": 0.96,
           "timestamp": "2025-04-08",
+          "computed_by": null
+        },
+        {
+          "id": "E1",
+          "content": "SYNTHETIC DEMO DATA\nTitle: Consumer Mortgage & Personal Lending Policy (Version 1)\nEffective: 2022-03-01\n\n1. Underwriting Thresholds\n- Maximum DTI: 40% of verified gross monthly income.\n- Minimum credit score: 650 FICO.\n- Maximum LTV: 80% of appraised property value.\n- Minimum employment: 2 years of continuous employment.\n\n2. Documentation\n- Income proof: at least 1 official payslip required prior to approval.",
+          "source": "lending_policy_v1.txt",
+          "reliability": 0.72,
+          "timestamp": "2022-03-01",
           "computed_by": null
         },
         {
@@ -1180,25 +990,25 @@
         {
           "evidence_a": "E1",
           "evidence_b": "E2",
-          "description": "The lending policy has changed significantly from Version 1 (2022) to Version 2 (2025), altering thresholds for DTI, minimum credit score, LTV, and required employment years.",
+          "description": "The older policy (E1, 2022) required a minimum credit score of 650 and max LTV of 80%, which are superseded by the newer policy (E2, 2025).",
           "detected_by": "llm"
         }
       ],
       "missing_info": [
-        "Confirmation of the current effective version of the lending policy (E2 is preferred due to date)."
+        "The final sign-off from a licensed loan officer or compliance reviewer is required but not present in the context."
       ],
       "policy_constraints": [
-        "Maximum DTI: 45% or up to 50% if credit score >= 720 (E2)",
+        "Maximum DTI: 45% (or up to 50% if credit score >= 720) (E2)",
         "Minimum credit score: 640 FICO (E2)",
         "Maximum LTV: 85% of appraised property value (E2)",
         "Minimum employment: 1 year of continuous employment (E2)",
         "Income proof: 3 payslips or a tax return required (E2)",
-        "Human review is mandatory for final credit authority (E3)"
+        "Human review is mandatory for all automated underwriting recommendations (E3)"
       ],
       "usage": {
         "prompt_tokens": 3332,
-        "completion_tokens": 1749,
-        "latency_s": 127.5056,
+        "completion_tokens": 1393,
+        "latency_s": 109.5765,
         "retries": 0,
         "estimated": false
       },
@@ -1325,7 +1135,7 @@
         {
           "stage": "Extract & verify policy rules",
           "actor": "llm",
-          "duration_s": 56.8213
+          "duration_s": 54.4675
         },
         {
           "stage": "Run code checks (DTI, LTV, score, tenure)",
@@ -1340,12 +1150,12 @@
         {
           "stage": "LLM reasoning",
           "actor": "llm",
-          "duration_s": 70.7058
+          "duration_s": 55.1315
         },
         {
           "stage": "Safeguards & calibration",
           "actor": "code",
-          "duration_s": 0.0054
+          "duration_s": 0.0012
         }
       ]
     },
@@ -1353,7 +1163,7 @@
     "reask_used": false,
     "retries": 0,
     "tokens_in": 3332,
-    "tokens_out": 1749,
+    "tokens_out": 1393,
     "hallucinated_ids_before_drop": 0,
     "provenance_intact": true,
     "rules_extracted_total": 10,
@@ -1361,9 +1171,9 @@
     "llm_disagreed": false,
     "stage_timings": {
       "retrieval_s": 0.0,
-      "prompt_build_s": 56.8223,
-      "llm_call_s": 127.5056,
-      "validation_s": 0.0054
+      "prompt_build_s": 54.4687,
+      "llm_call_s": 109.5765,
+      "validation_s": 0.0012
     },
     "stage_log": [
       {
@@ -1374,7 +1184,7 @@
       {
         "stage": "Extract & verify policy rules",
         "actor": "llm",
-        "duration_s": 56.8213
+        "duration_s": 54.4675
       },
       {
         "stage": "Run code checks (DTI, LTV, score, tenure)",
@@ -1389,12 +1199,12 @@
       {
         "stage": "LLM reasoning",
         "actor": "llm",
-        "duration_s": 70.7058
+        "duration_s": 55.1315
       },
       {
         "stage": "Safeguards & calibration",
         "actor": "code",
-        "duration_s": 0.0054
+        "duration_s": 0.0012
       }
     ]
   }
